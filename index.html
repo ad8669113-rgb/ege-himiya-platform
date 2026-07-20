@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ЕГЭ Химия — Тренажёр</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <div class="loading">
+      <div class="spinner"></div>
+      <p>Загрузка тренажёра…</p>
+    </div>
+  </div>
+
+  <!-- Core infrastructure (no dependencies) -->
+  <script src="js/core/EventBus.js?v=3"></script>
+
+  <!-- Core data contract (no dependencies) -->
+  <script src="js/core/TaskAdapter.js"></script>
+
+  <!-- Storage (depends on EventBus) -->
+  <script src="js/storage/StorageManager.js"></script>
+
+  <!-- Engines (depend on EventBus) -->
+  <script src="js/engine/ShuffleEngine.js"></script>
+  <script src="js/engine/AnswerChecker.js"></script>
+
+  <!-- Core data layer -->
+  <script src="js/core/JsonValidator.js"></script>
+  <script src="js/core/RegistryManager.js"></script>
+  <script src="js/core/TaskLoader.js"></script>
+
+  <!-- Stage 2: session generation (depend on Storage, Shuffle, Registry, TaskLoader) -->
+  <script src="js/engine/FilterEngine.js"></script>
+  <script src="js/engine/DifficultyEngine.js"></script>
+  <script src="js/engine/DeduplicationEngine.js"></script>
+  <script src="js/engine/SessionGenerator.js"></script>
+
+  <!-- Stage 4: student profiles (depends on StorageManager, EventBus) -->
+  <script src="js/profile/StudentProfile.js"></script>
+
+  <!-- Stage 4: analytics (depends on StorageManager) -->
+  <script src="js/analytics/AnalyticsEngine.js"></script>
+
+  <!-- Stage 3: homework (depends on SessionGenerator, StorageManager) -->
+  <script src="js/engine/HomeworkEngine.js"></script>
+
+  <!-- Stage 5: penalty engine (depends on HomeworkEngine, StorageManager, EventBus) -->
+  <script src="js/engine/PenaltyEngine.js?v=2"></script>
+
+  <!-- UI layer (depends on AnswerChecker) -->
+  <script src="js/ui/TaskRenderer.js"></script>
+
+  <!-- Stage 6: Student UI modules (depend on all engines above + TaskRenderer) -->
+  <script src="js/ui/StudentDashboard.js"></script>
+  <script src="js/ui/HomeworkView.js"></script>
+  <script src="js/ui/TaskView.js"></script>
+  <script src="js/ui/ProgressView.js"></script>
+  <script src="js/ui/PenaltyView.js"></script>
+
+  <!-- App controller (depends on everything above) -->
+  <script src="js/core/App.js"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => App.init());
+  </script>
+</body>
+</html>

@@ -1,0 +1,1003 @@
+<title>Аудит и расширенная архитектура генератора</title>
+<style>
+  :root {
+    --bg: #F2F5FB;
+    --surface: #FFFFFF;
+    --surface-2: #EBF0FA;
+    --surface-3: #F8F9FD;
+    --border: #D5DCF0;
+    --text: #18202E;
+    --text-2: #475569;
+    --text-3: #8898B4;
+    --accent: #1D63D4;
+    --green: #059669;
+    --teal: #0891B2;
+    --amber: #C05621;
+    --red: #BE123C;
+    --purple: #7C3AED;
+    --sidebar-bg: #0F172A;
+    --sidebar-active: #38BDF8;
+    --sidebar-text: #94A3B8;
+    --sidebar-hover: rgba(255,255,255,.06);
+    --code-bg: #E8EDF8;
+    --shadow: 0 1px 3px rgba(0,0,0,.07), 0 4px 14px rgba(0,0,0,.04);
+    --radius: 6px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0B0F1A; --surface: #141929; --surface-2: #1C2338; --surface-3: #111625;
+      --border: #263050; --text: #E1E8F5; --text-2: #8898B4; --text-3: #4A5878;
+      --accent: #60A5FA; --green: #34D399; --teal: #22D3EE; --amber: #FBBF24;
+      --red: #F87171; --purple: #A78BFA;
+      --sidebar-bg: #060A13; --sidebar-active: #38BDF8; --sidebar-text: #64748B;
+      --code-bg: #131B2E; --shadow: 0 1px 4px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.2);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0B0F1A; --surface: #141929; --surface-2: #1C2338; --surface-3: #111625;
+    --border: #263050; --text: #E1E8F5; --text-2: #8898B4; --text-3: #4A5878;
+    --accent: #60A5FA; --green: #34D399; --teal: #22D3EE; --amber: #FBBF24;
+    --red: #F87171; --purple: #A78BFA;
+    --sidebar-bg: #060A13; --sidebar-active: #38BDF8; --sidebar-text: #64748B;
+    --code-bg: #131B2E; --shadow: 0 1px 4px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.2);
+  }
+  :root[data-theme="light"] {
+    --bg: #F2F5FB; --surface: #FFFFFF; --surface-2: #EBF0FA; --surface-3: #F8F9FD;
+    --border: #D5DCF0; --text: #18202E; --text-2: #475569; --text-3: #8898B4;
+    --accent: #1D63D4; --green: #059669; --teal: #0891B2; --amber: #C05621;
+    --red: #BE123C; --purple: #7C3AED;
+    --sidebar-bg: #0F172A; --sidebar-active: #38BDF8; --sidebar-text: #94A3B8;
+    --code-bg: #E8EDF8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: system-ui,-apple-system,'Segoe UI',sans-serif; font-size: 15px; line-height: 1.65; color: var(--text); background: var(--bg); display: flex; min-height: 100vh; }
+
+  /* SIDEBAR */
+  .sidebar { width: 240px; min-width: 240px; background: var(--sidebar-bg); position: fixed; top: 0; left: 0; bottom: 0; overflow-y: auto; padding-bottom: 32px; z-index: 100; }
+  .sidebar-header { padding: 20px 20px 14px; border-bottom: 1px solid rgba(255,255,255,.06); }
+  .sidebar-badge { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--teal); background: rgba(34,211,238,.12); padding: 2px 8px; border-radius: 3px; margin-bottom: 8px; }
+  .sidebar-title { font-size: 13px; font-weight: 700; color: #E2E8F0; line-height: 1.4; }
+  .sidebar-sub { font-size: 11px; color: var(--sidebar-text); margin-top: 3px; }
+  .sidebar-group { padding: 16px 0 3px 16px; font-size: 9.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.25); }
+  .sidebar a { display: flex; align-items: flex-start; gap: 8px; padding: 6px 20px 6px 16px; font-size: 12px; color: var(--sidebar-text); text-decoration: none; line-height: 1.4; border-left: 2px solid transparent; transition: background .12s, color .12s; }
+  .sidebar a:hover { background: var(--sidebar-hover); color: #CBD5E0; }
+  .sidebar a.active { background: rgba(56,189,248,.09); color: var(--sidebar-active); border-left-color: var(--sidebar-active); }
+  .sidebar a .n { font-size: 10px; color: rgba(255,255,255,.2); min-width: 18px; margin-top: 1px; font-variant-numeric: tabular-nums; }
+  .sidebar a.new-module { color: var(--teal); opacity: .85; }
+  .sidebar a.new-module.active { opacity: 1; color: var(--teal); border-left-color: var(--teal); background: rgba(34,211,238,.08); }
+
+  /* MAIN */
+  .main { margin-left: 240px; flex: 1; max-width: calc(100% - 240px); }
+  .main-inner { max-width: 860px; padding: 48px 44px 90px; }
+
+  /* HERO */
+  .hero { margin-bottom: 48px; padding-bottom: 32px; border-bottom: 1px solid var(--border); }
+  .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); margin-bottom: 10px; }
+  .hero-title { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; text-wrap: balance; margin-bottom: 14px; }
+  .hero-lead { color: var(--text-2); max-width: 620px; margin-bottom: 20px; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 20px; }
+  .meta-item { display: flex; flex-direction: column; gap: 2px; }
+  .meta-l { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--text-3); }
+  .meta-v { font-size: 13px; font-weight: 700; color: var(--text-2); }
+  .meta-v.hi { color: var(--teal); }
+
+  /* SECTION */
+  .section { margin-bottom: 60px; scroll-margin-top: 20px; }
+  .sec-hdr { display: flex; align-items: baseline; gap: 14px; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .sec-num { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--teal); min-width: 24px; }
+  .sec-title { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+  h3 { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--text-3); margin: 26px 0 10px; }
+  p { color: var(--text-2); margin-bottom: 12px; font-size: 14px; }
+
+  /* AUDIT TABLE */
+  .audit-item { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 10px; }
+  .audit-left { padding: 12px 16px; background: color-mix(in srgb, var(--red) 6%, var(--surface)); border-right: 1px solid var(--border); }
+  .audit-right { padding: 12px 16px; background: color-mix(in srgb, var(--green) 6%, var(--surface)); }
+  .audit-label { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 4px; }
+  .audit-label.deficit { color: var(--red); }
+  .audit-label.fix { color: var(--green); }
+  .audit-text { font-size: 12.5px; color: var(--text-2); line-height: 1.5; }
+
+  /* MODULE MAP */
+  .layer { margin-bottom: 8px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
+  .layer-title { padding: 7px 16px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
+  .layer-body { padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 7px; background: var(--surface); }
+  .layer.data .layer-title { background: color-mix(in srgb, var(--accent) 12%, var(--surface-2)); color: var(--accent); }
+  .layer.import .layer-title { background: color-mix(in srgb, var(--teal) 12%, var(--surface-2)); color: var(--teal); }
+  .layer.storage .layer-title { background: color-mix(in srgb, var(--purple) 12%, var(--surface-2)); color: var(--purple); }
+  .layer.engine .layer-title { background: color-mix(in srgb, var(--green) 12%, var(--surface-2)); color: var(--green); }
+  .layer.session .layer-title { background: color-mix(in srgb, var(--amber) 12%, var(--surface-2)); color: var(--amber); }
+  .layer.profile .layer-title { background: color-mix(in srgb, var(--red) 10%, var(--surface-2)); color: var(--red); }
+  .mod-chip { font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 4px; background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); white-space: nowrap; }
+  .mod-chip.new { background: color-mix(in srgb, var(--teal) 10%, var(--surface)); color: var(--teal); border-color: color-mix(in srgb, var(--teal) 25%, transparent); }
+  .mod-chip.changed { background: color-mix(in srgb, var(--amber) 10%, var(--surface)); color: var(--amber); border-color: color-mix(in srgb, var(--amber) 25%, transparent); }
+
+  /* CARDS */
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 14px 0; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 13px 15px; box-shadow: var(--shadow); }
+  .card.blue  { border-left: 3px solid var(--accent); }
+  .card.green { border-left: 3px solid var(--green); }
+  .card.teal  { border-left: 3px solid var(--teal); }
+  .card.amber { border-left: 3px solid var(--amber); }
+  .card.purple{ border-left: 3px solid var(--purple); }
+  .card.red   { border-left: 3px solid var(--red); }
+  .card-t { font-size: 12.5px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+  .card-d { font-size: 12px; color: var(--text-2); line-height: 1.5; }
+  .card-tag { display: inline-block; margin-top: 7px; font-size: 10.5px; font-family: monospace; font-weight: 700; background: var(--code-bg); color: var(--teal); padding: 2px 7px; border-radius: 3px; }
+
+  /* TABLE */
+  .tbl-wrap { overflow-x: auto; margin: 14px 0; border: 1px solid var(--border); border-radius: var(--radius); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; background: var(--surface); }
+  th { background: var(--surface-2); color: var(--text-3); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  td { padding: 8px 12px; border-bottom: 1px solid var(--border); color: var(--text-2); vertical-align: top; line-height: 1.55; }
+  tr:last-child td { border-bottom: none; }
+  td code { font-size: 11px; background: var(--code-bg); color: var(--accent); padding: 1px 5px; border-radius: 3px; }
+  td strong { color: var(--text); }
+
+  /* CALLOUT */
+  .callout { display: flex; gap: 12px; border-radius: var(--radius); padding: 12px 16px; margin: 14px 0; font-size: 13.5px; color: var(--text-2); line-height: 1.55; }
+  .callout.teal { background: color-mix(in srgb, var(--teal) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--teal) 25%, transparent); }
+  .callout.amber { background: color-mix(in srgb, var(--amber) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--amber) 25%, transparent); }
+  .callout.green { background: color-mix(in srgb, var(--green) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--green) 25%, transparent); }
+  .callout strong { color: var(--text); }
+  .ci { flex-shrink: 0; font-size: 16px; line-height: 1.55; }
+
+  /* DATA STRUCTURE */
+  .schema { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin: 14px 0; }
+  .schema-title { padding: 8px 16px; background: var(--surface-2); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--text-3); border-bottom: 1px solid var(--border); }
+  .schema-body { padding: 14px 18px; display: flex; flex-direction: column; gap: 4px; }
+  .schema-field { display: flex; align-items: baseline; gap: 10px; font-size: 12.5px; }
+  .sf-name { font-family: monospace; color: var(--accent); min-width: 160px; font-weight: 600; }
+  .sf-type { font-family: monospace; color: var(--purple); min-width: 130px; font-size: 12px; }
+  .sf-desc { color: var(--text-3); font-size: 12px; }
+  .schema-section { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--text-3); margin: 12px 0 6px; border-top: 1px solid var(--border); padding-top: 10px; }
+
+  /* ENTITY CARDS */
+  .entity-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin: 14px 0; }
+  .entity { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+  .entity-head { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  .entity-name { font-size: 12.5px; font-weight: 700; color: var(--text); }
+  .entity-key { font-size: 10.5px; font-family: monospace; color: var(--text-3); margin-top: 2px; }
+  .entity-body { padding: 10px 14px; }
+  .entity-field { font-size: 11.5px; color: var(--text-2); padding: 2px 0; display: flex; gap: 8px; }
+  .ef-k { font-family: monospace; font-size: 11px; color: var(--teal); min-width: 110px; }
+
+  /* CACHE LAYERS */
+  .cache-stack { display: flex; flex-direction: column; gap: 6px; margin: 14px 0; }
+  .cache-layer { display: flex; align-items: center; gap: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .cl-label { padding: 10px 16px; font-size: 12px; font-weight: 700; min-width: 120px; }
+  .cl-storage { padding: 10px 14px; font-size: 12px; color: var(--text-2); border-left: 1px solid var(--border); min-width: 130px; }
+  .cl-ttl { padding: 10px 14px; font-size: 12px; color: var(--text-3); border-left: 1px solid var(--border); min-width: 130px; font-variant-numeric: tabular-nums; }
+  .cl-desc { padding: 10px 14px; font-size: 12px; color: var(--text-2); border-left: 1px solid var(--border); flex: 1; }
+  .cache-layer.l1 { background: color-mix(in srgb, var(--green) 6%, var(--surface)); } .cache-layer.l1 .cl-label { color: var(--green); }
+  .cache-layer.l2 { background: color-mix(in srgb, var(--teal) 6%, var(--surface)); } .cache-layer.l2 .cl-label { color: var(--teal); }
+  .cache-layer.l3 { background: color-mix(in srgb, var(--accent) 6%, var(--surface)); } .cache-layer.l3 .cl-label { color: var(--accent); }
+  .cache-layer.l4 { background: color-mix(in srgb, var(--purple) 6%, var(--surface)); } .cache-layer.l4 .cl-label { color: var(--purple); }
+
+  /* FLOW */
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 0; margin: 14px 0; }
+  .fb { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 7px 12px; font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; box-shadow: var(--shadow); }
+  .fb.teal { border-color: var(--teal); color: var(--teal); background: color-mix(in srgb, var(--teal) 7%, var(--surface)); }
+  .fb.green { border-color: var(--green); color: var(--green); background: color-mix(in srgb, var(--green) 7%, var(--surface)); }
+  .fb.amber { border-color: var(--amber); color: var(--amber); background: color-mix(in srgb, var(--amber) 7%, var(--surface)); }
+  .fa { padding: 0 5px; color: var(--text-3); }
+
+  /* FINAL DIAGRAM */
+  .arch-diagram { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin: 20px 0; }
+  .arch-layer { border-bottom: 1px solid var(--border); }
+  .arch-layer:last-child { border-bottom: none; }
+  .arch-layer-title { padding: 7px 16px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; background: var(--surface-2); color: var(--text-3); display: flex; align-items: center; gap: 10px; }
+  .arch-layer-title .badge { font-size: 9px; padding: 1px 6px; border-radius: 2px; font-weight: 700; letter-spacing: .05em; }
+  .arch-modules { padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 6px; background: var(--surface); }
+  .arch-mod { font-size: 11.5px; font-weight: 600; padding: 5px 11px; border-radius: 4px; white-space: nowrap; }
+  .arch-mod.existing { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+  .arch-mod.new { background: color-mix(in srgb, var(--teal) 12%, var(--surface)); color: var(--teal); border: 1px solid color-mix(in srgb, var(--teal) 28%, transparent); }
+  .arch-mod.changed { background: color-mix(in srgb, var(--amber) 10%, var(--surface)); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 28%, transparent); }
+  .arch-arrow { text-align: center; padding: 5px; color: var(--text-3); font-size: 18px; background: var(--bg); border-bottom: 1px solid var(--border); }
+  .legend { display: flex; gap: 20px; padding: 10px 16px; background: var(--surface-3); border-top: 1px solid var(--border); }
+  .leg-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-3); }
+  .leg-dot { width: 10px; height: 10px; border-radius: 2px; }
+  .leg-dot.e { background: var(--surface-2); border: 1px solid var(--border); }
+  .leg-dot.n { background: color-mix(in srgb, var(--teal) 20%, var(--surface)); border: 1px solid color-mix(in srgb, var(--teal) 40%, transparent); }
+  .leg-dot.c { background: color-mix(in srgb, var(--amber) 18%, var(--surface)); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+
+  ul,ol { padding-left: 20px; margin: 10px 0; }
+  li { color: var(--text-2); margin-bottom: 5px; font-size: 13.5px; }
+  li::marker { color: var(--teal); }
+  code { font-family: monospace; font-size: 12px; background: var(--code-bg); color: var(--accent); padding: 1px 5px; border-radius: 3px; }
+
+  @media (max-width: 860px) {
+    .sidebar { width: 100%; height: auto; position: relative; }
+    .main { margin-left: 0; max-width: 100%; }
+    .main-inner { padding: 24px 20px 60px; }
+    body { flex-direction: column; }
+    .audit-item { grid-template-columns: 1fr; }
+    .audit-left { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+
+<nav class="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-badge">Профессиональный аудит</div>
+    <div class="sidebar-title">Расширенная<br>архитектура</div>
+    <div class="sidebar-sub">Генератор v2.0</div>
+  </div>
+  <div class="sidebar-group">Аудит</div>
+  <a href="#s1" class="active"><span class="n">01</span> Выявленные дефициты</a>
+  <a href="#s2"><span class="n">02</span> Карта модулей v2</a>
+  <div class="sidebar-group">Новые модули</div>
+  <a href="#s3" class="new-module"><span class="n">03</span> RegistryManager</a>
+  <a href="#s4" class="new-module"><span class="n">04</span> JsonValidator</a>
+  <a href="#s5" class="new-module"><span class="n">05</span> ImportManager</a>
+  <a href="#s6" class="new-module"><span class="n">06</span> SearchEngine</a>
+  <a href="#s7" class="new-module"><span class="n">07</span> PenaltyEngine</a>
+  <a href="#s8" class="new-module"><span class="n">08</span> HomeworkEngine</a>
+  <a href="#s9" class="new-module"><span class="n">09</span> StudentProfile</a>
+  <a href="#s10" class="new-module"><span class="n">10</span> AnalyticsEngine</a>
+  <a href="#s11" class="new-module"><span class="n">11</span> ReactionEngine</a>
+  <a href="#s12" class="new-module"><span class="n">12</span> TheoryEngine</a>
+  <div class="sidebar-group">Платформа</div>
+  <a href="#s13"><span class="n">13</span> Масштабируемость</a>
+  <a href="#s14"><span class="n">14</span> Кэширование</a>
+  <a href="#s15"><span class="n">15</span> Схема архитектуры</a>
+</nav>
+
+<main class="main">
+<div class="main-inner">
+
+<div class="hero">
+  <div class="eyebrow">Профессиональный аудит · Генератор заданий v2.0</div>
+  <div class="hero-title">Расширенная архитектура<br>образовательной платформы</div>
+  <p class="hero-lead">Аудит существующей архитектуры, устранение структурных дефицитов и добавление 10 новых модулей для достижения уровня современных коммерческих образовательных платформ.</p>
+  <div class="meta-row">
+    <div class="meta-item"><span class="meta-l">Существующих модулей</span><span class="meta-v">7</span></div>
+    <div class="meta-item"><span class="meta-l">Новых модулей</span><span class="meta-v hi">10</span></div>
+    <div class="meta-item"><span class="meta-l">Изменённых модулей</span><span class="meta-v hi">3</span></div>
+    <div class="meta-item"><span class="meta-l">Уровень</span><span class="meta-v hi">Коммерческая платформа</span></div>
+  </div>
+</div>
+
+<!-- 01 Аудит -->
+<section class="section" id="s1">
+  <div class="sec-hdr"><span class="sec-num">01</span><span class="sec-title">Выявленные дефициты</span></div>
+
+  <p>Существующая архитектура (v1) корректна как алгоритмическая основа, но имеет структурные дефициты, характерные для прототипов. Ниже — исчерпывающий список: что является проблемой и как она устраняется.</p>
+
+  <div class="audit-item">
+    <div class="audit-left"><div class="audit-label deficit">Дефицит</div><div class="audit-text">Пути к JSON-файлам жёстко прописаны в <code>taskRegistry.js</code>. Добавление нового файла требует правки кода.</div></div>
+    <div class="audit-right"><div class="audit-label fix">Решение</div><div class="audit-text"><strong>RegistryManager + manifest.json.</strong> Весь реестр вынесен в отдельный файл данных. Код генератора о файлах ничего не знает.</div></div>
+  </div>
+  <div class="audit-item">
+    <div class="audit-left"><div class="audit-label deficit">Дефицит</div><div class="audit-text">Нет валидации JSON при загрузке. Повреждённое задание или дубль ID попадёт в пул молча.</div></div>
+    <div class="audit-right"><div class="audit-label fix">Решение</div><div class="audit-text"><strong>JsonValidator.</strong> Каждый загружаемый файл проходит схемную валидацию. Некорректные записи исключаются с логом.</div></div>
+  </div>
+  <div class="audit-item">
+    <div class="audit-left"><div class="audit-label deficit">Дефицит</div><div class="audit-text">Нет механизма обнаружения новых файлов. Платформа не знает о добавленных JSON без ручного вмешательства.</div></div>
+    <div class="audit-right"><div class="audit-label fix">Решение</div><div class="audit-text"><strong>ImportManager.</strong> Читает manifest.json и сравнивает с кэшем. Новые файлы автоматически добавляются в реестр.</div></div>
+  </div>
+  <div class="audit-item">
+    <div class="audit-left"><div class="audit-label deficit">Дефицит</div><div class="audit-text">Нет поиска по базе. Ученик не может найти задания по веществу, реакции или ключевому слову.</div></div>
+    <div class="audit-right"><div class="audit-label fix">Решение</div><div class="audit-text"><strong>SearchEngine</strong> с инвертированным индексом по 7 полям. Результаты доступны без перебора всего пула.</div></div>
+  </div>
+  <div class="audit-item">
+    <div class="audit-left"><div class="audit-label deficit">Дефицит</div><div class="audit-text">Логика штрафных заданий встроена в <code>SessionBuilder</code>. Нет учёта частоты ошибок, тематического кластера, истории.</div></div>
+    <div class="audit-right"><div class="audit-label fix">Решение</div><div class="audit-text"><strong>PenaltyEngine</strong> — независимый модуль с многофакторной оценкой задания (5 факторов).</div></div>
+  </div>
+  <div class="audit-item">
+    <div class="audit-left"><div class="audit-label deficit">Дефицит</div><div class="audit-text">Домашние задания встроены в <code>SessionBuilder</code> без поддержки ручного режима и интервального повторения.</div></div>
+    <div class="audit-right"><div class="audit-label fix">Решение</div><div class="audit-text"><strong>HomeworkEngine</strong> — отдельный модуль с 4 режимами генерации, включая SM-2 интервальное повторение.</div></div>
+  </div>
+  <div class="audit-item">
+    <div class="audit-left"><div class="audit-label deficit">Дефицит</div><div class="audit-text">Данные ученика — один плоский объект. Прогресс, достижения, история ДЗ перемешаны. Нет изоляции между сущностями.</div></div>
+    <div class="audit-right"><div class="audit-label fix">Решение</div><div class="audit-text"><strong>StudentProfile</strong> разбит на 7 независимых сущностей. Каждая хранится отдельно и обновляется независимо.</div></div>
+  </div>
+  <div class="audit-item">
+    <div class="audit-left"><div class="audit-label deficit">Дефицит</div><div class="audit-text"><code>StatisticsEngine</code> вычисляет всё заново при каждом обращении. Нет исторических снимков, нет динамики прогресса.</div></div>
+    <div class="audit-right"><div class="audit-label fix">Решение</div><div class="audit-text"><strong>AnalyticsEngine</strong> фиксирует снимки после каждой сессии. Хранит временны́е ряды. Строит тренды и прогноз.</div></div>
+  </div>
+  <div class="audit-item">
+    <div class="audit-left"><div class="audit-label deficit">Дефицит</div><div class="audit-text"><code>reactions.json</code> загружается, но не интегрирован в генератор. Нет поиска по реакциям, нет API для виджетов.</div></div>
+    <div class="audit-right"><div class="audit-label fix">Решение</div><div class="audit-text"><strong>ReactionEngine</strong> — полноценный модуль с индексом по реагентам, продуктам, типу реакции и линиям ЕГЭ.</div></div>
+  </div>
+  <div class="audit-item">
+    <div class="audit-left"><div class="audit-label deficit">Дефицит</div><div class="audit-text">Нет теоретической базы. Модуль разбора задания не может показать связанную теорию.</div></div>
+    <div class="audit-right"><div class="audit-label fix">Решение</div><div class="audit-text"><strong>TheoryEngine</strong> + структура <code>theory.json</code>. Связь с заданиями через поле <code>keyConcepts[]</code>.</div></div>
+  </div>
+  <div class="audit-item">
+    <div class="audit-left"><div class="audit-label deficit">Дефицит</div><div class="audit-text">Нет стратегии кэширования. При 10 000+ заданиях повторные fetch и линейный поиск станут узким местом.</div></div>
+    <div class="audit-right"><div class="audit-label fix">Решение</div><div class="audit-text"><strong>4-уровневый кэш</strong>: L1 (память) → L2 (sessionStorage) → L3 (localStorage) → L4 (IndexedDB). Инвалидация по чексумме.</div></div>
+  </div>
+</section>
+
+<!-- 02 Карта модулей -->
+<section class="section" id="s2">
+  <div class="sec-hdr"><span class="sec-num">02</span><span class="sec-title">Карта модулей v2.0</span></div>
+
+  <p>Архитектура разбита на 6 слоёв. Данные текут сверху вниз. Зависимости идут только от нижних слоёв к верхним, никогда не наоборот.</p>
+
+  <div class="arch-diagram">
+    <div class="arch-layer">
+      <div class="arch-layer-title" style="color:var(--accent)">Слой данных <span class="badge" style="background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent)">DATA</span></div>
+      <div class="arch-modules">
+        <span class="arch-mod new">manifest.json</span>
+        <span class="arch-mod existing">tasks_lineN.json × 34</span>
+        <span class="arch-mod new">reactions.json</span>
+        <span class="arch-mod new">theory.json</span>
+      </div>
+    </div>
+    <div class="arch-arrow">↓</div>
+    <div class="arch-layer">
+      <div class="arch-layer-title" style="color:var(--teal)">Слой импорта <span class="badge" style="background:color-mix(in srgb,var(--teal) 15%,transparent);color:var(--teal)">IMPORT</span></div>
+      <div class="arch-modules">
+        <span class="arch-mod new">RegistryManager</span>
+        <span class="arch-mod new">ImportManager</span>
+        <span class="arch-mod new">JsonValidator</span>
+      </div>
+    </div>
+    <div class="arch-arrow">↓</div>
+    <div class="arch-layer">
+      <div class="arch-layer-title" style="color:var(--purple)">Слой хранения <span class="badge" style="background:color-mix(in srgb,var(--purple) 15%,transparent);color:var(--purple)">STORAGE</span></div>
+      <div class="arch-modules">
+        <span class="arch-mod changed">TaskPool</span>
+        <span class="arch-mod new">ReactionEngine</span>
+        <span class="arch-mod new">TheoryEngine</span>
+        <span class="arch-mod new">CacheManager</span>
+      </div>
+    </div>
+    <div class="arch-arrow">↓</div>
+    <div class="arch-layer">
+      <div class="arch-layer-title" style="color:var(--green)">Слой движков <span class="badge" style="background:color-mix(in srgb,var(--green) 15%,transparent);color:var(--green)">ENGINE</span></div>
+      <div class="arch-modules">
+        <span class="arch-mod existing">FilterEngine</span>
+        <span class="arch-mod new">SearchEngine</span>
+        <span class="arch-mod existing">ShuffleEngine</span>
+        <span class="arch-mod existing">PriorityEngine</span>
+        <span class="arch-mod existing">AdaptiveEngine</span>
+        <span class="arch-mod existing">DeduplicationEngine</span>
+      </div>
+    </div>
+    <div class="arch-arrow">↓</div>
+    <div class="arch-layer">
+      <div class="arch-layer-title" style="color:var(--amber)">Слой сессий <span class="badge" style="background:color-mix(in srgb,var(--amber) 15%,transparent);color:var(--amber)">SESSION</span></div>
+      <div class="arch-modules">
+        <span class="arch-mod changed">SessionBuilder</span>
+        <span class="arch-mod new">PenaltyEngine</span>
+        <span class="arch-mod new">HomeworkEngine</span>
+      </div>
+    </div>
+    <div class="arch-arrow">↓</div>
+    <div class="arch-layer">
+      <div class="arch-layer-title" style="color:var(--red)">Слой профиля <span class="badge" style="background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red)">PROFILE</span></div>
+      <div class="arch-modules">
+        <span class="arch-mod changed">StudentProfile × 7 сущностей</span>
+        <span class="arch-mod new">AnalyticsEngine</span>
+      </div>
+    </div>
+    <div class="legend">
+      <div class="leg-item"><div class="leg-dot e"></div>Существующий</div>
+      <div class="leg-item"><div class="leg-dot n"></div>Новый модуль</div>
+      <div class="leg-item"><div class="leg-dot c"></div>Изменён</div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 RegistryManager -->
+<section class="section" id="s3">
+  <div class="sec-hdr"><span class="sec-num">03</span><span class="sec-title">RegistryManager</span></div>
+
+  <div class="callout teal">
+    <div class="ci">↳</div>
+    <div><strong>Принцип:</strong> единый реестр всех источников данных живёт в <code>manifest.json</code> — файле данных, а не в коде. Генератор читает манифест один раз при старте и знает о всех доступных файлах. Добавление нового JSON-файла = одна строка в манифесте, ноль строк в коде.</div>
+  </div>
+
+  <h3>Структура manifest.json</h3>
+  <div class="schema">
+    <div class="schema-title">manifest.json — корневой манифест</div>
+    <div class="schema-body">
+      <div class="schema-field"><span class="sf-name">version</span><span class="sf-type">string</span><span class="sf-desc">версия схемы манифеста: "2.0"</span></div>
+      <div class="schema-field"><span class="sf-name">generatedAt</span><span class="sf-type">ISO datetime</span><span class="sf-desc">дата последней генерации</span></div>
+      <div class="schema-field"><span class="sf-name">taskFiles[ ]</span><span class="sf-type">TaskFileEntry[]</span><span class="sf-desc">все файлы заданий</span></div>
+      <div class="schema-field"><span class="sf-name">reactionFile</span><span class="sf-type">DataFileEntry</span><span class="sf-desc">путь к reactions.json</span></div>
+      <div class="schema-field"><span class="sf-name">theoryFile</span><span class="sf-type">DataFileEntry</span><span class="sf-desc">путь к theory.json (опц.)</span></div>
+      <div class="schema-section">TaskFileEntry</div>
+      <div class="schema-field"><span class="sf-name">file</span><span class="sf-type">string</span><span class="sf-desc">относительный путь: "data/tasks_line8.json"</span></div>
+      <div class="schema-field"><span class="sf-name">egeTaskNumber</span><span class="sf-type">number</span><span class="sf-desc">номер линии ЕГЭ</span></div>
+      <div class="schema-field"><span class="sf-name">count</span><span class="sf-type">number</span><span class="sf-desc">ожидаемое число заданий</span></div>
+      <div class="schema-field"><span class="sf-name">section</span><span class="sf-type">string</span><span class="sf-desc">раздел химии (для быстрой фильтрации без загрузки файла)</span></div>
+      <div class="schema-field"><span class="sf-name">interactionType</span><span class="sf-type">enum</span><span class="sf-desc">CHOICE | ORDER | MATCH | REACT | NUMBER | OPEN</span></div>
+      <div class="schema-field"><span class="sf-name">checksum</span><span class="sf-type">string (SHA-1)</span><span class="sf-desc">контрольная сумма файла — инвалидация кэша</span></div>
+      <div class="schema-field"><span class="sf-name">enabled</span><span class="sf-type">boolean</span><span class="sf-desc">false = файл игнорируется без удаления из манифеста</span></div>
+    </div>
+  </div>
+
+  <h3>Ответственности RegistryManager</h3>
+  <div class="card-grid">
+    <div class="card teal"><div class="card-t">Загрузка манифеста</div><div class="card-d">Читает manifest.json один раз при старте приложения. Кэширует результат в L1.</div></div>
+    <div class="card teal"><div class="card-t">Предоставление реестра</div><div class="card-d">Отвечает на запросы: какие линии доступны, какой файл соответствует линии N.</div></div>
+    <div class="card teal"><div class="card-t">Валидация манифеста</div><div class="card-d">Проверяет структуру manifest.json при загрузке. Некорректные записи пропускаются с предупреждением.</div></div>
+    <div class="card teal"><div class="card-t">Версионирование</div><div class="card-d">Сравнивает версию манифеста с кэшированной. При изменении — инвалидирует кэш затронутых файлов.</div></div>
+  </div>
+</section>
+
+<!-- 04 JsonValidator -->
+<section class="section" id="s4">
+  <div class="sec-hdr"><span class="sec-num">04</span><span class="sec-title">JsonValidator</span></div>
+
+  <p>Вызывается автоматически из <code>TaskPool</code> перед кэшированием каждого загруженного файла. Некорректные задания не попадают в пул — только в лог ошибок.</p>
+
+  <h3>Уровни валидации</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Уровень</th><th>Что проверяется</th><th>Действие при ошибке</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Файл</strong></td><td>Валидный JSON, присутствие <code>tasks[]</code>, <code>schemaVersion</code>, <code>egeTaskNumber</code></td><td>Весь файл отвергается, в пул не попадает ничего</td></tr>
+        <tr><td><strong>Задание — поля</strong></td><td>Обязательные: <code>id</code>, <code>egeTaskNumber</code>, <code>question</code>, <code>correctAnswer</code>, <code>difficulty</code>, <code>taskType</code></td><td>Задание пропускается, остальные из файла принимаются</td></tr>
+        <tr><td><strong>Задание — тип</strong></td><td>CHOICE: есть <code>answerChoices</code>. MATCH: есть <code>matchingOptions</code>. REACT: есть <code>reactionProducts</code></td><td>Задание пропускается с записью в лог</td></tr>
+        <tr><td><strong>Ответ</strong></td><td>CHOICE/ORDER/MATCH/REACT: <code>correctAnswer</code> содержит только цифры. NUMBER: <code>parseFloat</code> не возвращает NaN</td><td>Задание пропускается</td></tr>
+        <tr><td><strong>ID</strong></td><td>Уникальность <code>id</code> в глобальном множестве всех загруженных заданий</td><td>Дубль отвергается, первый вариант остаётся</td></tr>
+        <tr><td><strong>Согласованность</strong></td><td>correctAnswer не ссылается на несуществующий индекс варианта (для MATCH/REACT)</td><td>Задание пропускается</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Лог валидации</h3>
+  <p>JsonValidator ведёт структурированный лог: <code>{ file, taskId, level, field, message }</code>. Лог доступен через <code>ValidationLog.getErrors()</code> и отображается в кабинете преподавателя как «Проблемы в базе данных».</p>
+</section>
+
+<!-- 05 ImportManager -->
+<section class="section" id="s5">
+  <div class="sec-hdr"><span class="sec-num">05</span><span class="sec-title">ImportManager</span></div>
+
+  <div class="callout green">
+    <div class="ci">↳</div>
+    <div><strong>Сценарий:</strong> разработчик добавил файл <code>tasks_line35.json</code> и обновил <code>manifest.json</code>. При следующем запуске приложения ImportManager обнаруживает новую запись, проверяет файл через JsonValidator, загружает в TaskPool. Ни одной строки кода генератора не изменено.</div>
+  </div>
+
+  <h3>Алгоритм обнаружения</h3>
+  <div class="flow" style="flex-direction:column;align-items:flex-start;gap:8px;">
+    <div style="display:flex;align-items:center;gap:0">
+      <div class="fb">Старт приложения</div><div class="fa">→</div>
+      <div class="fb teal">RegistryManager.load()</div><div class="fa">→</div>
+      <div class="fb">Новый manifest?</div>
+    </div>
+    <div style="display:flex;gap:40px;padding-left:16px">
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start">
+        <div style="font-size:11px;color:var(--green);font-weight:700">Нет изменений</div>
+        <div class="fb green">Использовать кэш (L2/L3)</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start">
+        <div style="font-size:11px;color:var(--amber);font-weight:700">Новые / изменённые файлы</div>
+        <div style="display:flex;align-items:center;gap:0">
+          <div class="fb amber">JsonValidator.validate(file)</div><div class="fa">→</div>
+          <div class="fb">TaskPool.add(validTasks)</div><div class="fa">→</div>
+          <div class="fb green">Кэш обновлён</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Инвалидация кэша по чексумме</h3>
+  <p>Каждая запись в manifest.json содержит SHA-1 чексумму файла. ImportManager сравнивает её с чексуммой в L3-кэше. Если отличается — файл загружается заново. Если совпадает — берётся из кэша без запроса к серверу.</p>
+</section>
+
+<!-- 06 SearchEngine -->
+<section class="section" id="s6">
+  <div class="sec-hdr"><span class="sec-num">06</span><span class="sec-title">SearchEngine</span></div>
+
+  <h3>Архитектура поиска</h3>
+  <p>SearchEngine строит два типа индексов: <strong>структурированный</strong> (точное совпадение по перечислимым полям) и <strong>полнотекстовый</strong> (инвертированный индекс по токенам). Индексы строятся один раз при первом поиске и кэшируются в L1.</p>
+
+  <div class="card-grid">
+    <div class="card teal">
+      <div class="card-t">Структурированный индекс</div>
+      <div class="card-d">Map: поле→значение → Set&lt;taskId&gt;. Поля: egeTaskNumber, chemistrySection, difficulty, taskType. Поиск O(1).</div>
+      <div class="card-tag">exactIndex[field][value] → Set&lt;id&gt;</div>
+    </div>
+    <div class="card teal">
+      <div class="card-t">Инвертированный индекс</div>
+      <div class="card-d">Map: токен → Set&lt;taskId&gt;. Построен по полям: topic, keyConcepts[], question, sourceSubstances[], matchingOptions[].</div>
+      <div class="card-tag">invertedIndex[token] → Set&lt;id&gt;</div>
+    </div>
+    <div class="card teal">
+      <div class="card-t">Индекс реакций</div>
+      <div class="card-d">ReactionEngine предоставляет отдельный индекс: реагент/продукт → Set&lt;rxnId&gt;. Результаты реакций связаны с заданиями через egeTasks[].</div>
+      <div class="card-tag">rxnIndex[substance] → Set&lt;rxnId&gt;</div>
+    </div>
+  </div>
+
+  <h3>Типы поисковых запросов</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Тип поиска</th><th>Поля</th><th>Метод</th><th>Результат</th></tr></thead>
+      <tbody>
+        <tr><td><strong>По линии ЕГЭ</strong></td><td><code>egeTaskNumber</code></td><td>Структурированный (точный)</td><td>Task[]</td></tr>
+        <tr><td><strong>По разделу химии</strong></td><td><code>chemistrySection</code></td><td>Структурированный (точный)</td><td>Task[]</td></tr>
+        <tr><td><strong>По уровню сложности</strong></td><td><code>difficulty</code></td><td>Структурированный (точный)</td><td>Task[]</td></tr>
+        <tr><td><strong>По теме</strong></td><td><code>topic</code></td><td>Инвертированный (токены)</td><td>Task[] по релевантности</td></tr>
+        <tr><td><strong>По ключевым словам</strong></td><td><code>question</code>, <code>keyConcepts</code></td><td>Инвертированный (пересечение)</td><td>Task[] по релевантности</td></tr>
+        <tr><td><strong>По веществу</strong></td><td><code>sourceSubstances</code>, <code>matchingOptions</code>, <code>answerChoices</code></td><td>Инвертированный (формула)</td><td>Task[]</td></tr>
+        <tr><td><strong>По реакции</strong></td><td><code>reactions.json</code> → <code>egeTasks[]</code></td><td>Индекс реакций + связь</td><td>Reaction[] + связанные Task[]</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Составной запрос</h3>
+  <p>SearchEngine поддерживает комбинированные запросы: <code>SearchEngine.query({ line: 8, difficulty: 'сложный', keyword: 'нитрат' })</code>. Результаты каждого условия представляют собой Set&lt;taskId&gt;, финальный результат — пересечение всех множеств.</p>
+</section>
+
+<!-- 07 PenaltyEngine -->
+<section class="section" id="s7">
+  <div class="sec-hdr"><span class="sec-num">07</span><span class="sec-title">PenaltyEngine</span></div>
+
+  <p>Выделен из <code>SessionBuilder</code> в самостоятельный модуль. Отвечает за всё, что связано со штрафными заданиями: анализ ошибок, вычисление приоритетов, формирование сессии, отслеживание результатов.</p>
+
+  <h3>Входные данные</h3>
+  <div class="schema">
+    <div class="schema-title">PenaltyContext — входные данные модуля</div>
+    <div class="schema-body">
+      <div class="schema-field"><span class="sf-name">lastSession</span><span class="sf-type">AttemptRecord[]</span><span class="sf-desc">результаты только что завершённой сессии</span></div>
+      <div class="schema-field"><span class="sf-name">taskHistory</span><span class="sf-type">TaskHistory</span><span class="sf-desc">полная история попыток ученика</span></div>
+      <div class="schema-field"><span class="sf-name">config</span><span class="sf-type">PenaltyConfig</span><span class="sf-desc">пороги и весовые коэффициенты</span></div>
+    </div>
+  </div>
+
+  <h3>Пятифакторная оценка задания</h3>
+  <p>Каждое задание получает <strong>penaltyScore</strong> — сумму взвешенных факторов. Чем выше score, тем выше приоритет в штрафной очереди.</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Фактор</th><th>Формула</th><th>Вес</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><strong>Частота ошибок</strong></td><td>wrongCount / attempts</td><td>0.35</td></tr>
+        <tr><td>2</td><td><strong>Никогда не верно</strong></td><td>1 если correct === 0, иначе 0</td><td>0.25</td></tr>
+        <tr><td>3</td><td><strong>Тематический кластер</strong></td><td>1 если вся тема (topic) слабая (&lt; 0.5)</td><td>0.20</td></tr>
+        <tr><td>4</td><td><strong>Недавняя ошибка</strong></td><td>1 / daysSinceLastWrong (затухает со временем)</td><td>0.12</td></tr>
+        <tr><td>5</td><td><strong>Уровень сложности</strong></td><td>сложный: 0.8 / высокий: 1.0 / средний: 0.6 / лёгкий: 0.3</td><td>0.08</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Режим «повтор до победы»</h3>
+  <p>В штрафной сессии при неверном ответе задание возвращается в конец очереди с новым перемешиванием вариантов. Сессия завершается только когда каждое задание получено правильно хотя бы один раз. Результат записывается в <code>PenaltyHistory</code>.</p>
+</section>
+
+<!-- 08 HomeworkEngine -->
+<section class="section" id="s8">
+  <div class="sec-hdr"><span class="sec-num">08</span><span class="sec-title">HomeworkEngine</span></div>
+
+  <h3>Четыре режима генерации</h3>
+  <div class="card-grid">
+    <div class="card green">
+      <div class="card-t">Ручной режим</div>
+      <div class="card-d">Преподаватель выбирает линии, темы, количество заданий, дедлайн. HomeworkEngine собирает задания согласно критериям.</div>
+    </div>
+    <div class="card green">
+      <div class="card-t">Авто по темам</div>
+      <div class="card-d">На основе параметра <code>chemistrySection</code> или <code>topic</code>. Приоритет: новые задания &gt; слабые &gt; остальные.</div>
+    </div>
+    <div class="card green">
+      <div class="card-t">Авто по ошибкам</div>
+      <div class="card-d">Берёт топ-N слабых линий (successRate &lt; 0.6), набирает 2–3 задания на каждую, приоритизируя невиденные и слабые.</div>
+    </div>
+    <div class="card green">
+      <div class="card-t">Интервальное повторение</div>
+      <div class="card-d">Алгоритм SM-2 (упрощённый). Каждое задание имеет дату следующего повторения. ДЗ = задания, у которых nextReview ≤ сегодня.</div>
+    </div>
+  </div>
+
+  <h3>Алгоритм SM-2 (интервальное повторение)</h3>
+  <p>Для каждого задания хранятся три параметра: <strong>интервал</strong> (дней до следующего повторения), <strong>коэффициент лёгкости</strong> (EF, начало 2.5), <strong>дата следующего повторения</strong>.</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Ответ ученика</th><th>Обновление EF</th><th>Обновление интервала</th><th>nextReview</th></tr></thead>
+      <tbody>
+        <tr><td>Верно, легко</td><td>EF += 0.1</td><td>interval = prev × EF</td><td>сегодня + interval</td></tr>
+        <tr><td>Верно, с трудом</td><td>EF без изменений</td><td>interval = prev × EF</td><td>сегодня + interval</td></tr>
+        <tr><td>Верно (1-я попытка)</td><td>—</td><td>interval = 1 (первый раз), 6 (второй)</td><td>сегодня + interval</td></tr>
+        <tr><td>Неверно</td><td>EF -= 0.2, min(1.3)</td><td>interval = 1</td><td>сегодня + 1</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Статус домашнего задания</h3>
+  <p>ДЗ хранится в <code>HomeworkHistory</code> и имеет статус: <code>pending</code> → <code>in_progress</code> → <code>completed</code> | <code>overdue</code>. Переход в <code>overdue</code> происходит автоматически при старте приложения, если deadline &lt; сегодня.</p>
+</section>
+
+<!-- 09 StudentProfile -->
+<section class="section" id="s9">
+  <div class="sec-hdr"><span class="sec-num">09</span><span class="sec-title">StudentProfile — 7 независимых сущностей</span></div>
+
+  <div class="callout amber">
+    <div class="ci">!</div>
+    <div><strong>Изменение от v1.</strong> В v1 данные ученика хранились в одном плоском объекте. В v2 каждая сущность — отдельный ключ localStorage. Это позволяет читать только нужные данные, не загружая весь объём в память одновременно.</div>
+  </div>
+
+  <div class="entity-grid">
+    <div class="entity">
+      <div class="entity-head" style="background:color-mix(in srgb,var(--teal) 8%,var(--surface-2))">
+        <div class="entity-name">StudentMeta</div>
+        <div class="entity-key">ege_chem::meta::{id}</div>
+      </div>
+      <div class="entity-body">
+        <div class="entity-field"><span class="ef-k">id</span>uuid ученика</div>
+        <div class="entity-field"><span class="ef-k">name</span>отображаемое имя</div>
+        <div class="entity-field"><span class="ef-k">createdAt</span>дата создания</div>
+        <div class="entity-field"><span class="ef-k">teacherCode</span>код преподавателя</div>
+        <div class="entity-field"><span class="ef-k">schemaVersion</span>версия схемы</div>
+      </div>
+    </div>
+    <div class="entity">
+      <div class="entity-head" style="background:color-mix(in srgb,var(--green) 8%,var(--surface-2))">
+        <div class="entity-name">StudentProgress</div>
+        <div class="entity-key">ege_chem::progress::{id}</div>
+      </div>
+      <div class="entity-body">
+        <div class="entity-field"><span class="ef-k">tasks</span>taskId → AttemptRecord</div>
+        <div class="entity-field"><span class="ef-k">lines</span>lineNum → LineStats</div>
+        <div class="entity-field"><span class="ef-k">difficulty</span>level → DifficultyStats</div>
+        <div class="entity-field"><span class="ef-k">spaced</span>taskId → SM2State</div>
+      </div>
+    </div>
+    <div class="entity">
+      <div class="entity-head" style="background:color-mix(in srgb,var(--purple) 8%,var(--surface-2))">
+        <div class="entity-name">TaskHistory</div>
+        <div class="entity-key">ege_chem::task-history::{id}</div>
+      </div>
+      <div class="entity-body">
+        <div class="entity-field"><span class="ef-k">records</span>AttemptRecord[] (хронология)</div>
+        <div class="entity-field"><span class="ef-k">AttemptRecord:</span></div>
+        <div class="entity-field"><span class="ef-k">  taskId</span>string</div>
+        <div class="entity-field"><span class="ef-k">  correct</span>boolean</div>
+        <div class="entity-field"><span class="ef-k">  timeMs</span>number</div>
+        <div class="entity-field"><span class="ef-k">  sessionId</span>string</div>
+        <div class="entity-field"><span class="ef-k">  date</span>ISO datetime</div>
+      </div>
+    </div>
+    <div class="entity">
+      <div class="entity-head" style="background:color-mix(in srgb,var(--amber) 8%,var(--surface-2))">
+        <div class="entity-name">HomeworkHistory</div>
+        <div class="entity-key">ege_chem::homework::{id}</div>
+      </div>
+      <div class="entity-body">
+        <div class="entity-field"><span class="ef-k">assignments</span>Assignment[]</div>
+        <div class="entity-field"><span class="ef-k">Assignment:</span></div>
+        <div class="entity-field"><span class="ef-k">  id</span>uuid</div>
+        <div class="entity-field"><span class="ef-k">  mode</span>manual|auto|error|spaced</div>
+        <div class="entity-field"><span class="ef-k">  status</span>pending|done|overdue</div>
+        <div class="entity-field"><span class="ef-k">  taskIds</span>string[]</div>
+        <div class="entity-field"><span class="ef-k">  deadline</span>ISO date</div>
+      </div>
+    </div>
+    <div class="entity">
+      <div class="entity-head" style="background:color-mix(in srgb,var(--red) 7%,var(--surface-2))">
+        <div class="entity-name">PenaltyHistory</div>
+        <div class="entity-key">ege_chem::penalty::{id}</div>
+      </div>
+      <div class="entity-body">
+        <div class="entity-field"><span class="ef-k">sessions</span>PenaltySession[]</div>
+        <div class="entity-field"><span class="ef-k">PenaltySession:</span></div>
+        <div class="entity-field"><span class="ef-k">  createdAt</span>ISO datetime</div>
+        <div class="entity-field"><span class="ef-k">  taskIds</span>string[]</div>
+        <div class="entity-field"><span class="ef-k">  completed</span>boolean</div>
+        <div class="entity-field"><span class="ef-k">  results</span>AttemptRecord[]</div>
+      </div>
+    </div>
+    <div class="entity">
+      <div class="entity-head" style="background:color-mix(in srgb,var(--accent) 8%,var(--surface-2))">
+        <div class="entity-name">AnalyticsSnapshots</div>
+        <div class="entity-key">ege_chem::analytics::{id}</div>
+      </div>
+      <div class="entity-body">
+        <div class="entity-field"><span class="ef-k">snapshots</span>Snapshot[] (по сессиям)</div>
+        <div class="entity-field"><span class="ef-k">Snapshot:</span></div>
+        <div class="entity-field"><span class="ef-k">  date</span>ISO date</div>
+        <div class="entity-field"><span class="ef-k">  lineStats</span>LineStats по каждой</div>
+        <div class="entity-field"><span class="ef-k">  primaryScore</span>прогноз балла</div>
+        <div class="entity-field"><span class="ef-k">  streak</span>серия на момент</div>
+      </div>
+    </div>
+    <div class="entity">
+      <div class="entity-head" style="background:color-mix(in srgb,var(--green) 8%,var(--surface-2))">
+        <div class="entity-name">Achievements</div>
+        <div class="entity-key">ege_chem::achievements::{id}</div>
+      </div>
+      <div class="entity-body">
+        <div class="entity-field"><span class="ef-k">earned</span>Achievement[]</div>
+        <div class="entity-field"><span class="ef-k">progress</span>id → прогресс</div>
+        <div class="entity-field"><span class="ef-k">Примеры:</span></div>
+        <div class="entity-field"><span class="ef-k">  streak_7</span>7 дней подряд</div>
+        <div class="entity-field"><span class="ef-k">  line8_master</span>successRate &gt; 0.9</div>
+        <div class="entity-field"><span class="ef-k">  penalty_cleared</span>все штрафные</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 AnalyticsEngine -->
+<section class="section" id="s10">
+  <div class="sec-hdr"><span class="sec-num">10</span><span class="sec-title">AnalyticsEngine</span></div>
+
+  <div class="callout teal">
+    <div class="ci">↳</div>
+    <div><strong>Отличие от StatisticsEngine v1.</strong> StatisticsEngine вычислял метрики на лету при каждом обращении. AnalyticsEngine делает снимок состояния после каждой сессии и хранит его в <code>AnalyticsSnapshots</code>. Это позволяет строить графики динамики прогресса во времени.</div>
+  </div>
+
+  <h3>Хранимые метрики</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Группа</th><th>Метрики</th><th>Гранулярность</th></tr></thead>
+      <tbody>
+        <tr><td><strong>По линиям ЕГЭ</strong></td><td>seen, correct, attempts, successRate, avgTimeMs</td><td>На каждую линию, снимок после каждой сессии</td></tr>
+        <tr><td><strong>По темам</strong></td><td>seen, correct, successRate</td><td>По значению поля <code>topic</code></td></tr>
+        <tr><td><strong>По разделам</strong></td><td>seen, correct, successRate</td><td>По значению <code>chemistrySection</code></td></tr>
+        <tr><td><strong>По сложности</strong></td><td>seen, correct, successRate, ema</td><td>По 4 уровням, используется AdaptiveEngine</td></tr>
+        <tr><td><strong>Динамика</strong></td><td>primaryScore, scaledScore, streak, totalSeen</td><td>Временно́й ряд: одна точка на сессию</td></tr>
+        <tr><td><strong>Время</strong></td><td>avgTimeMs по линии, по сложности, тренд</td><td>Медиана последних 10 попыток</td></tr>
+        <tr><td><strong>Прогноз</strong></td><td>predictedPrimary, predictedScaled, targetDate</td><td>Вычисляется при каждом обращении к кабинету</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Аномалии и рекомендации</h3>
+  <p>AnalyticsEngine анализирует тренды и генерирует рекомендации:</p>
+  <ul>
+    <li>successRate по линии упал на &gt;0.15 за последние 3 сессии → «Рекомендуем повторить линию N»</li>
+    <li>avgTimeMs по линии увеличился на &gt;50% → «Задания линии N стали даваться медленнее»</li>
+    <li>3 линии с successRate &lt; 0.4 → предложить режим «Слабые места»</li>
+    <li>Нет активности 3 дня → напоминание</li>
+  </ul>
+</section>
+
+<!-- 11 ReactionEngine -->
+<section class="section" id="s11">
+  <div class="sec-hdr"><span class="sec-num">11</span><span class="sec-title">ReactionEngine</span></div>
+
+  <p>Самостоятельный модуль над <code>reactions.json</code> (332 реакции). Загружается лениво — только при первом обращении. Предоставляет индексированный поиск и API для остальных модулей.</p>
+
+  <h3>Индексы ReactionEngine</h3>
+  <div class="card-grid">
+    <div class="card teal"><div class="card-t">По реагенту</div><div class="card-d">Map: название/формула вещества → Set&lt;rxnId&gt;. Строится из поля <code>reagents[]</code>.</div><div class="card-tag">byReagent["Na"] → {rxn_0001, ...}</div></div>
+    <div class="card teal"><div class="card-t">По продукту</div><div class="card-d">Map: название/формула продукта → Set&lt;rxnId&gt;. Строится из поля <code>products[]</code>.</div><div class="card-tag">byProduct["NaOH"] → {...}</div></div>
+    <div class="card teal"><div class="card-t">По типу</div><div class="card-d">Map: type → Set&lt;rxnId&gt;. Значения: OVR, exchange, noReaction.</div><div class="card-tag">byType["OVR"] → {...}</div></div>
+    <div class="card teal"><div class="card-t">По линии ЕГЭ</div><div class="card-d">Map: egeTaskNumber → Set&lt;rxnId&gt;. Строится из поля <code>egeTasks[]</code>.</div><div class="card-tag">byEgeTask[8] → {...}</div></div>
+  </div>
+
+  <h3>Сценарии использования</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Кто запрашивает</th><th>Запрос</th><th>Использование</th></tr></thead>
+      <tbody>
+        <tr><td>SearchEngine</td><td><code>byReagent[substance]</code></td><td>Поиск заданий, где вещество встречается в реакциях</td></tr>
+        <tr><td>OpenTextWidget</td><td><code>byEgeTask[lineNum]</code></td><td>Контекстная подсказка — список реакций по теме задания</td></tr>
+        <tr><td>SolutionPanel</td><td><code>getById(rxnId)</code></td><td>Показ уравнения реакции в разборе</td></tr>
+        <tr><td>FilterEngine</td><td><code>byType["OVR"]</code> → taskIds</td><td>Фильтрация заданий, связанных с ОВР</td></tr>
+        <tr><td>TheoryEngine</td><td><code>byEgeTask</code></td><td>Подборка реакций для теоретического блока</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 12 TheoryEngine -->
+<section class="section" id="s12">
+  <div class="sec-hdr"><span class="sec-num">12</span><span class="sec-title">TheoryEngine</span></div>
+
+  <p>Модуль над базой теоретических справок <code>theory.json</code>. Связывается с заданиями через поле <code>keyConcepts[]</code>. Используется для отображения теории в разборе задания и в режиме «Справочник».</p>
+
+  <h3>Структура theory.json</h3>
+  <div class="schema">
+    <div class="schema-title">Одна запись theory.json</div>
+    <div class="schema-body">
+      <div class="schema-field"><span class="sf-name">id</span><span class="sf-type">string</span><span class="sf-desc">"th_ovr_001"</span></div>
+      <div class="schema-field"><span class="sf-name">concept</span><span class="sf-type">string</span><span class="sf-desc">«Окислительно-восстановительные реакции»</span></div>
+      <div class="schema-field"><span class="sf-name">section</span><span class="sf-type">string</span><span class="sf-desc">chemistrySection (для группировки)</span></div>
+      <div class="schema-field"><span class="sf-name">egeTasks</span><span class="sf-type">number[]</span><span class="sf-desc">линии ЕГЭ, где тема встречается</span></div>
+      <div class="schema-field"><span class="sf-name">summary</span><span class="sf-type">string</span><span class="sf-desc">краткое определение (1–2 предложения)</span></div>
+      <div class="schema-field"><span class="sf-name">body</span><span class="sf-type">string (Markdown)</span><span class="sf-desc">полное теоретическое объяснение</span></div>
+      <div class="schema-field"><span class="sf-name">formulas</span><span class="sf-type">string[]</span><span class="sf-desc">ключевые формулы/схемы</span></div>
+      <div class="schema-field"><span class="sf-name">relatedConcepts</span><span class="sf-type">string[]</span><span class="sf-desc">связанные keyConcepts для перекрёстных ссылок</span></div>
+      <div class="schema-field"><span class="sf-name">relatedReactions</span><span class="sf-type">string[]</span><span class="sf-desc">rxnId из reactions.json</span></div>
+    </div>
+  </div>
+
+  <h3>Связь с заданиями</h3>
+  <div class="flow">
+    <div class="fb">task.keyConcepts[]</div><div class="fa">→</div>
+    <div class="fb teal">TheoryEngine.findByConcepts()</div><div class="fa">→</div>
+    <div class="fb">TheoryEntry[]</div><div class="fa">→</div>
+    <div class="fb green">SolutionPanel</div>
+  </div>
+  <p style="margin-top:10px">Индекс: <code>conceptIndex[keyConcept] → TheoryEntry</code>. Строится один раз при первой загрузке theory.json.</p>
+</section>
+
+<!-- 13 Масштабируемость -->
+<section class="section" id="s13">
+  <div class="sec-hdr"><span class="sec-num">13</span><span class="sec-title">Масштабируемость</span></div>
+
+  <h3>Ёмкость без изменений архитектуры</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Ресурс</th><th>Текущий объём</th><th>Архитектурный лимит</th><th>Как достигается</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Задания</strong></td><td>392</td><td>100 000+</td><td>Ленивая загрузка по файлам + IndexedDB при &gt;10k</td></tr>
+        <tr><td><strong>Реакции</strong></td><td>332</td><td>10 000+</td><td>Инвертированный индекс + ленивая загрузка</td></tr>
+        <tr><td><strong>Файлы заданий</strong></td><td>34</td><td>Неограничено</td><td>manifest.json + RegistryManager</td></tr>
+        <tr><td><strong>Пользователи</strong></td><td>локально</td><td>1000+ (на устройстве)</td><td>Партиционирование: отдельный ключ на пользователя</td></tr>
+        <tr><td><strong>Темы и разделы</strong></td><td>~50 тем</td><td>Неограничено</td><td>Динамические фильтры из данных</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Партиционирование хранилища</h3>
+  <p>При превышении 10 000 заданий localStorage (~5 МБ) становится узким местом. Путь миграции: <code>TaskPool</code> переключается с <code>Map</code> + localStorage на IndexedDB — все остальные модули не меняются, так как взаимодействуют с TaskPool только через его API.</p>
+
+  <h3>Добавление нового контента</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Операция</th><th>Требуемые изменения</th><th>Трудозатраты</th></tr></thead>
+      <tbody>
+        <tr><td>Новое задание в существующей линии</td><td>Добавить объект в JSON, обновить <code>count</code> в manifest.json</td><td>&lt;1 мин</td></tr>
+        <tr><td>Новая линия ЕГЭ с существующим типом</td><td>Новый JSON-файл + 1 строка в manifest.json</td><td>5 мин</td></tr>
+        <tr><td>Новый тип взаимодействия</td><td>1 виджет + 1 запись в typeMap taskRenderer + 1 в answerChecker</td><td>~2 ч</td></tr>
+        <tr><td>Новая тема/раздел</td><td>Нет — динамические фильтры извлекают из данных</td><td>0</td></tr>
+        <tr><td>Новая теория</td><td>Объект в theory.json</td><td>&lt;1 мин</td></tr>
+        <tr><td>Новая реакция</td><td>Объект в reactions.json</td><td>&lt;1 мин</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 14 Кэширование -->
+<section class="section" id="s14">
+  <div class="sec-hdr"><span class="sec-num">14</span><span class="sec-title">Кэширование и производительность</span></div>
+
+  <h3>Четырёхуровневая система кэша</h3>
+  <div class="cache-stack">
+    <div class="cache-layer l1">
+      <div class="cl-label">L1 — Память</div>
+      <div class="cl-storage">JS Map / Object</div>
+      <div class="cl-ttl">Время жизни страницы</div>
+      <div class="cl-desc">TaskPool, индексы SearchEngine, индексы ReactionEngine, реестр RegistryManager. Мгновенный доступ, O(1).</div>
+    </div>
+    <div class="cache-layer l2">
+      <div class="cl-label">L2 — sessionStorage</div>
+      <div class="cl-storage">JSON serialised</div>
+      <div class="cl-ttl">Время жизни вкладки</div>
+      <div class="cl-desc">Загруженные task-файлы. Переживает навигацию внутри SPA. Исчезает при закрытии вкладки. ~10 МБ лимит.</div>
+    </div>
+    <div class="cache-layer l3">
+      <div class="cl-label">L3 — localStorage</div>
+      <div class="cl-storage">JSON serialised</div>
+      <div class="cl-ttl">Постоянно</div>
+      <div class="cl-desc">Прогресс ученика, история, аналитика, настройки. Инвалидируется по чексумме из manifest.json. ~5 МБ лимит.</div>
+    </div>
+    <div class="cache-layer l4">
+      <div class="cl-label">L4 — IndexedDB</div>
+      <div class="cl-storage">Structured clone</div>
+      <div class="cl-ttl">Постоянно</div>
+      <div class="cl-desc">Для баз &gt;10 000 заданий. Хранит task-объекты с индексами. Асинхронный доступ. ~Неограниченный лимит.</div>
+    </div>
+  </div>
+
+  <h3>Стратегия предотвращения дублей</h3>
+  <p>TaskPool использует Map, ключ — номер линии. При повторном запросе той же линии возвращается кэшированное значение без fetch. Параллельные запросы одной линии дедуплицируются через <strong>Promise-пул</strong>: при втором запросе возвращается то же Promise, что уже выполняется.</p>
+
+  <h3>Оптимизация поиска</h3>
+  <div class="card-grid">
+    <div class="card green"><div class="card-t">Lazy index build</div><div class="card-d">Индексы SearchEngine строятся не при загрузке файлов, а при первом поисковом запросе. Используется <code>requestIdleCallback</code> для фоновой подготовки.</div></div>
+    <div class="card green"><div class="card-t">Incremental index</div><div class="card-d">При добавлении новых задач (ImportManager) индекс обновляется инкрементально: добавляются только новые записи, существующие не пересчитываются.</div></div>
+    <div class="card green"><div class="card-t">Пагинация результатов</div><div class="card-d">SearchEngine возвращает не более 50 результатов за раз. Следующая страница запрашивается через cursor (offset). Защита от UI-зависания на больших базах.</div></div>
+  </div>
+
+  <h3>Миграция данных</h3>
+  <p>При обновлении схемы данных <code>StudentProfile</code> поле <code>schemaVersion</code> в <code>StudentMeta</code> запускает автоматическую миграцию. Версии: 1.0 → 2.0 конвертирует плоский объект в 7 независимых сущностей. Данные не теряются.</p>
+</section>
+
+<!-- 15 Схема -->
+<section class="section" id="s15">
+  <div class="sec-hdr"><span class="sec-num">15</span><span class="sec-title">Итоговая схема архитектуры</span></div>
+
+  <p>Полная карта модулей v2.0 с потоками данных и зависимостями. Стрелки указывают направление запроса данных (не обязательно синхронного ответа).</p>
+
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;overflow-x:auto;margin:14px 0">
+    <!-- Data Layer -->
+    <div style="margin-bottom:6px">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-3);margin-bottom:6px">Слой данных</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div style="background:color-mix(in srgb,var(--accent) 10%,var(--surface-2));border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:4px;padding:6px 12px;font-size:12px;font-weight:600;color:var(--accent)">manifest.json</div>
+        <div style="background:color-mix(in srgb,var(--accent) 10%,var(--surface-2));border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:4px;padding:6px 12px;font-size:12px;font-weight:600;color:var(--accent)">tasks_line1–34.json × 34</div>
+        <div style="background:color-mix(in srgb,var(--teal) 10%,var(--surface-2));border:1px solid color-mix(in srgb,var(--teal) 30%,transparent);border-radius:4px;padding:6px 12px;font-size:12px;font-weight:600;color:var(--teal)">reactions.json</div>
+        <div style="background:color-mix(in srgb,var(--teal) 10%,var(--surface-2));border:1px solid color-mix(in srgb,var(--teal) 30%,transparent);border-radius:4px;padding:6px 12px;font-size:12px;font-weight:600;color:var(--teal)">theory.json</div>
+      </div>
+    </div>
+    <div style="text-align:center;color:var(--text-3);font-size:18px;padding:4px 0">↓</div>
+
+    <!-- Import Layer -->
+    <div style="background:color-mix(in srgb,var(--teal) 5%,var(--surface-2));border:1px solid color-mix(in srgb,var(--teal) 20%,transparent);border-radius:4px;padding:12px 16px;margin-bottom:6px">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--teal);margin-bottom:6px">Слой импорта</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div style="background:var(--surface);border:1px solid color-mix(in srgb,var(--teal) 40%,transparent);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--teal)">RegistryManager</div>
+        <div style="background:var(--surface);border:1px solid color-mix(in srgb,var(--teal) 40%,transparent);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--teal)">ImportManager</div>
+        <div style="background:var(--surface);border:1px solid color-mix(in srgb,var(--teal) 40%,transparent);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--teal)">JsonValidator</div>
+      </div>
+    </div>
+    <div style="text-align:center;color:var(--text-3);font-size:18px;padding:4px 0">↓</div>
+
+    <!-- Storage Layer -->
+    <div style="background:color-mix(in srgb,var(--purple) 5%,var(--surface-2));border:1px solid color-mix(in srgb,var(--purple) 20%,transparent);border-radius:4px;padding:12px 16px;margin-bottom:6px">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--purple);margin-bottom:6px">Слой хранения + кэш</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div style="background:var(--surface);border:1px solid color-mix(in srgb,var(--purple) 40%,transparent);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--purple)">TaskPool</div>
+        <div style="background:var(--surface);border:1px solid color-mix(in srgb,var(--teal) 40%,transparent);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--teal)">ReactionEngine</div>
+        <div style="background:var(--surface);border:1px solid color-mix(in srgb,var(--teal) 40%,transparent);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--teal)">TheoryEngine</div>
+        <div style="background:var(--surface);border:1px solid color-mix(in srgb,var(--purple) 40%,transparent);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--purple)">CacheManager (L1→L4)</div>
+      </div>
+    </div>
+    <div style="text-align:center;color:var(--text-3);font-size:18px;padding:4px 0">↓</div>
+
+    <!-- Engine Layer -->
+    <div style="background:color-mix(in srgb,var(--green) 5%,var(--surface-2));border:1px solid color-mix(in srgb,var(--green) 20%,transparent);border-radius:4px;padding:12px 16px;margin-bottom:6px">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--green);margin-bottom:6px">Слой движков</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:600;color:var(--text-2)">FilterEngine</div>
+        <div style="background:var(--surface);border:1px solid color-mix(in srgb,var(--teal) 40%,transparent);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--teal)">SearchEngine</div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:600;color:var(--text-2)">ShuffleEngine</div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:600;color:var(--text-2)">PriorityEngine</div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:600;color:var(--text-2)">AdaptiveEngine</div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:600;color:var(--text-2)">DeduplicationEngine</div>
+      </div>
+    </div>
+    <div style="text-align:center;color:var(--text-3);font-size:18px;padding:4px 0">↓</div>
+
+    <!-- Session Layer -->
+    <div style="background:color-mix(in srgb,var(--amber) 5%,var(--surface-2));border:1px solid color-mix(in srgb,var(--amber) 20%,transparent);border-radius:4px;padding:12px 16px;margin-bottom:6px">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--amber);margin-bottom:6px">Слой сессий</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div style="background:var(--surface);border:1px solid color-mix(in srgb,var(--amber) 40%,transparent);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--amber)">SessionBuilder</div>
+        <div style="background:var(--surface);border:1px solid color-mix(in srgb,var(--teal) 40%,transparent);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--teal)">PenaltyEngine</div>
+        <div style="background:var(--surface);border:1px solid color-mix(in srgb,var(--teal) 40%,transparent);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--teal)">HomeworkEngine</div>
+      </div>
+    </div>
+    <div style="text-align:center;color:var(--text-3);font-size:18px;padding:4px 0">↓</div>
+
+    <!-- Profile Layer -->
+    <div style="background:color-mix(in srgb,var(--red) 4%,var(--surface-2));border:1px solid color-mix(in srgb,var(--red) 18%,transparent);border-radius:4px;padding:12px 16px">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--red);margin-bottom:6px">Слой профиля</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div style="background:var(--surface);border:1px solid color-mix(in srgb,var(--red) 30%,transparent);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--red)">StudentMeta</div>
+        <div style="background:var(--surface);border:1px solid color-mix(in srgb,var(--red) 30%,transparent);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--red)">StudentProgress</div>
+        <div style="background:var(--surface);border:1px solid color-mix(in srgb,var(--red) 30%,transparent);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--red)">TaskHistory</div>
+        <div style="background:var(--surface);border:1px solid color-mix(in srgb,var(--red) 30%,transparent);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--red)">HomeworkHistory</div>
+        <div style="background:var(--surface);border:1px solid color-mix(in srgb,var(--red) 30%,transparent);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--red)">PenaltyHistory</div>
+        <div style="background:var(--surface);border:1px solid color-mix(in srgb,var(--teal) 40%,transparent);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--teal)">AnalyticsSnapshots</div>
+        <div style="background:var(--surface);border:1px solid color-mix(in srgb,var(--red) 30%,transparent);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--red)">Achievements</div>
+        <div style="background:var(--surface);border:1px solid color-mix(in srgb,var(--teal) 40%,transparent);border-radius:4px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--teal)">AnalyticsEngine</div>
+      </div>
+    </div>
+
+    <!-- Legend -->
+    <div style="display:flex;gap:20px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-3)"><div style="width:10px;height:10px;border-radius:2px;background:var(--surface-2);border:1px solid var(--border)"></div>Существующий</div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--teal)"><div style="width:10px;height:10px;border-radius:2px;background:color-mix(in srgb,var(--teal) 20%,transparent);border:1px solid color-mix(in srgb,var(--teal) 50%,transparent)"></div>Новый модуль</div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--amber)"><div style="width:10px;height:10px;border-radius:2px;background:color-mix(in srgb,var(--amber) 18%,transparent);border:1px solid color-mix(in srgb,var(--amber) 50%,transparent)"></div>Изменён</div>
+    </div>
+  </div>
+</section>
+
+</div>
+</main>
+
+<script>
+const sects = document.querySelectorAll('.section');
+const lnks = document.querySelectorAll('.sidebar a');
+new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      lnks.forEach(l => l.classList.remove('active'));
+      const m = document.querySelector(`.sidebar a[href="#${e.target.id}"]`);
+      if (m) m.classList.add('active');
+    }
+  });
+}, { rootMargin: '-18% 0px -68% 0px', threshold: 0 }).observe ? sects.forEach(s => new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { lnks.forEach(l => l.classList.remove('active')); const m = document.querySelector(`.sidebar a[href="#${e.target.id}"]`); if (m) m.classList.add('active'); } });
+}, { rootMargin: '-18% 0px -68% 0px', threshold: 0 }).observe(s)) : null;
+</script>

@@ -1,0 +1,974 @@
+<title>Генератор заданий — Архитектура и алгоритмы</title>
+<style>
+  :root {
+    --bg: #F4F6FA;
+    --surface: #FFFFFF;
+    --surface-2: #EEF1F8;
+    --border: #D8DEE9;
+    --text: #1C2333;
+    --text-2: #4A5568;
+    --text-3: #8491A3;
+    --accent: #0779B8;
+    --accent-green: #059669;
+    --accent-amber: #D97706;
+    --accent-red: #C0392B;
+    --accent-purple: #7C3AED;
+    --sidebar-bg: #111827;
+    --sidebar-text: #CBD5E0;
+    --sidebar-active: #34D399;
+    --sidebar-hover: rgba(255,255,255,0.07);
+    --code-bg: #E8EDF5;
+    --code-text: #1C2333;
+    --algo-bg: #F0FDF4;
+    --algo-border: #6EE7B7;
+    --tag-bg: #E0F2FE;
+    --tag-text: #0369A1;
+    --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.04);
+    --radius: 6px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0E1117; --surface: #161B27; --surface-2: #1E2534;
+      --border: #2A3347; --text: #E2E8F0; --text-2: #94A3B8; --text-3: #64748B;
+      --accent: #38BDF8; --accent-green: #34D399; --accent-amber: #FBBF24;
+      --accent-purple: #A78BFA;
+      --sidebar-bg: #090C14; --sidebar-text: #94A3B8;
+      --code-bg: #1A2036; --code-text: #C8D3E8;
+      --algo-bg: #0A1F14; --algo-border: #065F46;
+      --tag-bg: #0C2340; --tag-text: #7DD3FC;
+      --shadow: 0 1px 3px rgba(0,0,0,.3), 0 4px 12px rgba(0,0,0,.2);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0E1117; --surface: #161B27; --surface-2: #1E2534;
+    --border: #2A3347; --text: #E2E8F0; --text-2: #94A3B8; --text-3: #64748B;
+    --accent: #38BDF8; --accent-green: #34D399; --accent-amber: #FBBF24;
+    --accent-purple: #A78BFA;
+    --sidebar-bg: #090C14; --sidebar-text: #94A3B8;
+    --code-bg: #1A2036; --code-text: #C8D3E8;
+    --algo-bg: #0A1F14; --algo-border: #065F46;
+    --tag-bg: #0C2340; --tag-text: #7DD3FC;
+    --shadow: 0 1px 3px rgba(0,0,0,.3), 0 4px 12px rgba(0,0,0,.2);
+  }
+  :root[data-theme="light"] {
+    --bg: #F4F6FA; --surface: #FFFFFF; --surface-2: #EEF1F8;
+    --border: #D8DEE9; --text: #1C2333; --text-2: #4A5568; --text-3: #8491A3;
+    --accent: #0779B8; --accent-green: #059669; --accent-amber: #D97706;
+    --accent-purple: #7C3AED;
+    --sidebar-bg: #111827; --sidebar-text: #CBD5E0; --sidebar-active: #34D399;
+    --code-bg: #E8EDF5; --code-text: #1C2333;
+    --algo-bg: #F0FDF4; --algo-border: #6EE7B7;
+    --tag-bg: #E0F2FE; --tag-text: #0369A1;
+    --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--text);
+    background: var(--bg);
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 236px; min-width: 236px;
+    background: var(--sidebar-bg);
+    position: fixed; top: 0; left: 0; bottom: 0;
+    overflow-y: auto; padding: 0 0 32px; z-index: 100;
+  }
+  .sidebar-header { padding: 20px 20px 14px; border-bottom: 1px solid rgba(255,255,255,.07); }
+  .sidebar-badge {
+    display: inline-block; font-size: 10px; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase;
+    color: var(--sidebar-active, #34D399);
+    background: rgba(52,211,153,.12);
+    padding: 2px 7px; border-radius: 3px; margin-bottom: 8px;
+  }
+  .sidebar-title { font-size: 13px; font-weight: 600; color: #E2E8F0; line-height: 1.4; }
+  .sidebar-sub { font-size: 11px; color: var(--sidebar-text); margin-top: 3px; }
+  .sidebar-section { padding: 18px 0 4px 16px; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.3); }
+  .sidebar a {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 7px 20px 7px 16px; font-size: 12.5px;
+    color: var(--sidebar-text); text-decoration: none;
+    line-height: 1.4; border-left: 2px solid transparent;
+    transition: background .15s, color .15s;
+  }
+  .sidebar a:hover { background: var(--sidebar-hover); color: #E2E8F0; }
+  .sidebar a.active { background: rgba(52,211,153,.1); color: var(--sidebar-active, #34D399); border-left-color: var(--sidebar-active, #34D399); }
+  .sidebar a .num { font-size: 10px; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.25); min-width: 16px; margin-top: 1px; }
+
+  /* ── MAIN ── */
+  .main { margin-left: 236px; flex: 1; max-width: calc(100% - 236px); }
+  .main-inner { max-width: 840px; padding: 48px 40px 80px; }
+
+  /* ── HERO ── */
+  .doc-hero { margin-bottom: 48px; padding-bottom: 32px; border-bottom: 1px solid var(--border); }
+  .doc-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-green); margin-bottom: 10px; }
+  .doc-title { font-size: 32px; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; color: var(--text); text-wrap: balance; margin-bottom: 14px; }
+  .doc-meta { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 18px; }
+  .meta-item { display: flex; flex-direction: column; gap: 1px; }
+  .meta-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--text-3); }
+  .meta-value { font-size: 13px; font-weight: 600; color: var(--text-2); }
+  .meta-value.green { color: var(--accent-green); }
+
+  /* ── SECTIONS ── */
+  .section { margin-bottom: 56px; scroll-margin-top: 24px; }
+  .section-header { display: flex; align-items: baseline; gap: 14px; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .section-num { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent-green); letter-spacing: .02em; min-width: 24px; }
+  .section-title { font-size: 20px; font-weight: 700; letter-spacing: -.01em; color: var(--text); }
+  h3 { font-size: 13px; font-weight: 700; color: var(--text); margin: 26px 0 10px; text-transform: uppercase; letter-spacing: .07em; }
+  p { color: var(--text-2); margin-bottom: 12px; }
+  p:last-child { margin-bottom: 0; }
+
+  /* ── ALGORITHM BLOCK ── */
+  .algo {
+    background: var(--algo-bg);
+    border: 1px solid var(--algo-border);
+    border-left: 3px solid var(--accent-green);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin: 14px 0;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--code-text);
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .algo .comment { color: var(--text-3); }
+  .algo .keyword { color: var(--accent-green); font-weight: 600; }
+  .algo .fn { color: var(--accent); }
+  .algo .val { color: var(--accent-amber); }
+  .algo .type { color: var(--accent-purple); }
+
+  /* ── CARDS ── */
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+  .card.green { border-left-color: var(--accent-green); }
+  .card.amber { border-left-color: var(--accent-amber); }
+  .card.purple { border-left-color: var(--accent-purple); }
+  .card.red { border-left-color: var(--accent-red); }
+  .card-title { font-size: 12.5px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+  .card-desc { font-size: 12px; color: var(--text-2); line-height: 1.55; }
+  .card-tag { display: inline-block; margin-top: 7px; font-size: 10.5px; font-weight: 700; font-family: monospace; background: var(--code-bg); color: var(--accent-green); padding: 2px 7px; border-radius: 3px; }
+
+  /* ── CODE ── */
+  pre, code { font-family: 'SFMono-Regular', Consolas, monospace; font-size: 12.5px; }
+  code { background: var(--code-bg); color: var(--accent); padding: 1px 5px; border-radius: 3px; }
+  pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; overflow-x: auto; color: var(--text-2); line-height: 1.65; margin: 14px 0; }
+  pre code { background: none; color: inherit; padding: 0; }
+
+  /* ── TABLE ── */
+  .table-wrap { overflow-x: auto; margin: 14px 0; border-radius: var(--radius); border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; background: var(--surface); }
+  th { background: var(--surface-2); color: var(--text-3); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  td { padding: 8px 12px; border-bottom: 1px solid var(--border); color: var(--text-2); vertical-align: top; line-height: 1.55; }
+  tr:last-child td { border-bottom: none; }
+  td code { font-size: 11.5px; }
+
+  /* ── CALLOUT ── */
+  .callout { display: flex; gap: 12px; background: var(--tag-bg); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); border-radius: var(--radius); padding: 12px 16px; margin: 14px 0; }
+  .callout-icon { font-size: 16px; line-height: 1.5; flex-shrink: 0; }
+  .callout-body { font-size: 13px; color: var(--text-2); line-height: 1.55; }
+  .callout-body strong { color: var(--text); }
+  .callout.green { background: color-mix(in srgb, var(--accent-green) 10%, transparent); border-color: color-mix(in srgb, var(--accent-green) 30%, transparent); }
+  .callout.amber { background: color-mix(in srgb, var(--accent-amber) 10%, transparent); border-color: color-mix(in srgb, var(--accent-amber) 30%, transparent); }
+
+  /* ── PIPELINE ── */
+  .pipeline { display: flex; flex-wrap: wrap; align-items: center; gap: 0; margin: 16px 0; }
+  .pipe-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 7px 13px; font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; box-shadow: var(--shadow); }
+  .pipe-box.green { border-color: var(--accent-green); color: var(--accent-green); background: color-mix(in srgb, var(--accent-green) 8%, var(--surface)); }
+  .pipe-box.blue { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+  .pipe-box.amber { border-color: var(--accent-amber); color: var(--accent-amber); background: color-mix(in srgb, var(--accent-amber) 8%, var(--surface)); }
+  .pipe-arrow { padding: 0 5px; color: var(--text-3); font-size: 16px; }
+
+  /* ── WEIGHT VIZ ── */
+  .weight-bar { display: flex; gap: 4px; align-items: center; margin: 5px 0; }
+  .weight-label { font-size: 11.5px; color: var(--text-2); min-width: 70px; font-family: monospace; }
+  .weight-track { flex: 1; height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+  .weight-fill { height: 100%; border-radius: 4px; transition: width .3s; }
+
+  /* ── LIST ── */
+  ul, ol { padding-left: 20px; margin: 10px 0; }
+  li { color: var(--text-2); margin-bottom: 5px; font-size: 13.5px; }
+  li::marker { color: var(--accent-green); }
+
+  @media (max-width: 800px) {
+    .sidebar { width: 100%; height: auto; position: relative; }
+    .main { margin-left: 0; max-width: 100%; }
+    .main-inner { padding: 24px 20px 60px; }
+    body { flex-direction: column; }
+  }
+</style>
+
+<nav class="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-badge">Алгоритмы</div>
+    <div class="sidebar-title">Генератор<br>заданий</div>
+    <div class="sidebar-sub">Архитектура и алгоритмы</div>
+  </div>
+  <div class="sidebar-section">Разделы</div>
+  <a href="#s1" class="active"><span class="num">01</span> Принципы</a>
+  <a href="#s2"><span class="num">02</span> Архитектура модулей</a>
+  <a href="#s3"><span class="num">03</span> Пул заданий и фильтрация</a>
+  <a href="#s4"><span class="num">04</span> Генерация без повторов</a>
+  <a href="#s5"><span class="num">05</span> Перемешивание вариантов</a>
+  <a href="#s6"><span class="num">06</span> Режимы работы</a>
+  <a href="#s7"><span class="num">07</span> Адаптивная сложность</a>
+  <a href="#s8"><span class="num">08</span> Штрафные задания</a>
+  <a href="#s9"><span class="num">09</span> Домашние задания</a>
+  <a href="#s10"><span class="num">10</span> Статистика ошибок</a>
+</nav>
+
+<main class="main">
+<div class="main-inner">
+
+  <div class="doc-hero">
+    <div class="doc-eyebrow">Генератор заданий · Архитектура и алгоритмы</div>
+    <div class="doc-title">Универсальный<br>генератор заданий</div>
+    <p>Все задания берутся только из существующих JSON-файлов базы данных. Ни одно задание не прописано в коде жёстко. Генератор работает как конвейер: фильтрация пула → приоритизация → дедупликация → перемешивание → сессия.</p>
+    <div class="doc-meta">
+      <div class="meta-item"><span class="meta-label">Источник данных</span><span class="meta-value">34 JSON-файла, 392 задания</span></div>
+      <div class="meta-item"><span class="meta-label">Жёстко прописано заданий</span><span class="meta-value green">0</span></div>
+      <div class="meta-item"><span class="meta-label">Режимов работы</span><span class="meta-value green">5</span></div>
+      <div class="meta-item"><span class="meta-label">Модулей генератора</span><span class="meta-value green">7</span></div>
+    </div>
+  </div>
+
+  <!-- 01 -->
+  <section class="section" id="s1">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <span class="section-title">Принципы</span>
+    </div>
+
+    <div class="card-grid">
+      <div class="card green">
+        <div class="card-title">Только из JSON</div>
+        <div class="card-desc">Генератор не знает ни одного конкретного задания. Он знает только правила выбора. Любое добавленное в JSON задание автоматически попадает в пул.</div>
+      </div>
+      <div class="card green">
+        <div class="card-title">Динамические фильтры</div>
+        <div class="card-desc">Списки тем, разделов, сложностей и линий извлекаются из загруженных задач, не перечисляются в коде. Добавление новой темы в JSON автоматически создаёт фильтр.</div>
+      </div>
+      <div class="card amber">
+        <div class="card-title">Приоритизация по прогрессу</div>
+        <div class="card-desc">Генератор знает историю ученика. Задания, которые давались трудно, получают более высокий приоритет в очереди.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Неизменность источника</div>
+        <div class="card-desc">JSON-файлы не изменяются при работе генератора. Вся изменяемая информация (прогресс, статистика) хранится отдельно в localStorage.</div>
+      </div>
+    </div>
+
+    <h3>Конвейер генерации</h3>
+    <div class="pipeline">
+      <div class="pipe-box blue">JSON-файлы</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-box">TaskPool (кэш)</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-box">FilterEngine</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-box amber">PriorityEngine</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-box">DeduplicationEngine</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-box">ShuffleEngine</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-box green">Сессия</div>
+    </div>
+
+    <p>Каждый этап конвейера независим. Фильтры не знают о перемешивании. ShuffleEngine не знает о приоритетах. Это позволяет менять любой этап, не трогая остальные.</p>
+  </section>
+
+  <!-- 02 -->
+  <section class="section" id="s2">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <span class="section-title">Архитектура модулей</span>
+    </div>
+
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-title">TaskPool</div>
+        <div class="card-desc">In-memory Map: lineNum → Task[]. Наполняется лениво через fetch. Содержит оригинальные неизменённые задания из JSON.</div>
+        <div class="card-tag">getById(id), get(line), getAll(lines[])</div>
+      </div>
+      <div class="card">
+        <div class="card-title">FilterEngine</div>
+        <div class="card-desc">Чистая функция. Принимает пул и FilterConfig, возвращает отфильтрованный массив. Не изменяет задания.</div>
+        <div class="card-tag">apply(pool, config, progress?) → Task[]</div>
+      </div>
+      <div class="card amber">
+        <div class="card-title">PriorityEngine</div>
+        <div class="card-desc">Вычисляет вес каждого задания на основе истории ученика. Используется при взвешенной выборке в адаптивном режиме.</div>
+        <div class="card-tag">score(task, progress, mode) → number</div>
+      </div>
+      <div class="card amber">
+        <div class="card-title">DeduplicationEngine</div>
+        <div class="card-desc">Хранит Set просмотренных ID внутри сессии. Не позволяет одному заданию встретиться дважды в рамках одной сессии.</div>
+        <div class="card-tag">seen: Set, isAvailable(id), markSeen(id)</div>
+      </div>
+      <div class="card green">
+        <div class="card-title">ShuffleEngine</div>
+        <div class="card-desc">Перемешивает варианты ответов для каждого задания. Не изменяет оригинал в пуле — возвращает новый объект.</div>
+        <div class="card-tag">shuffle(task) → Task (new object)</div>
+      </div>
+      <div class="card green">
+        <div class="card-title">SessionBuilder</div>
+        <div class="card-desc">Собирает готовую сессию из всех компонентов. Знает, какой режим требует каких настроек конвейера.</div>
+        <div class="card-tag">buildExam, buildTrain, buildPenalty, buildHomework</div>
+      </div>
+      <div class="card purple">
+        <div class="card-title">AdaptiveEngine</div>
+        <div class="card-desc">Хранит EMA-счёт по каждому уровню сложности. Вычисляет веса для взвешенной выборки заданий в адаптивном режиме.</div>
+        <div class="card-tag">update(difficulty, correct), getWeights()</div>
+      </div>
+    </div>
+
+    <h3>Зависимости между модулями</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Модуль</th><th>Зависит от</th><th>Не зависит от</th></tr></thead>
+        <tbody>
+          <tr><td><strong>FilterEngine</strong></td><td>TaskPool, FilterConfig, StudentProgress (опц.)</td><td>ShuffleEngine, AdaptiveEngine</td></tr>
+          <tr><td><strong>PriorityEngine</strong></td><td>StudentProgress, режим сессии</td><td>FilterEngine, ShuffleEngine</td></tr>
+          <tr><td><strong>ShuffleEngine</strong></td><td>Одиночный Task (структура полей)</td><td>Прогресс, фильтры, режим</td></tr>
+          <tr><td><strong>AdaptiveEngine</strong></td><td>Результаты попыток (correct/incorrect, difficulty)</td><td>TaskPool, JSON-файлы</td></tr>
+          <tr><td><strong>SessionBuilder</strong></td><td>Все модули выше</td><td>localStorage напрямую</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section class="section" id="s3">
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <span class="section-title">Пул заданий и фильтрация</span>
+    </div>
+
+    <h3>Построение пула</h3>
+    <p>При старте генератора пул пуст. Задания загружаются только при первом обращении к линии.</p>
+    <div class="algo"><span class="comment">// TaskPool — in-memory кэш, заполняется лениво</span>
+<span class="keyword">cache</span> = new Map()   <span class="comment">// lineNum → Task[]</span>
+
+<span class="fn">get</span>(lines[]):
+  <span class="keyword">for</span> each line <span class="keyword">in</span> lines:
+    <span class="keyword">if</span> <span class="keyword">not</span> cache.has(line):
+      data = <span class="keyword">await</span> <span class="fn">fetch</span>(REGISTRY[line].file)
+      cache.set(line, data.tasks)
+  <span class="keyword">return</span> lines.flatMap(line => cache.get(line))
+
+<span class="fn">getById</span>(id):
+  <span class="keyword">for</span> each [line, tasks] <span class="keyword">in</span> cache:
+    task = tasks.find(t => t.id === id)
+    <span class="keyword">if</span> task: <span class="keyword">return</span> task
+  <span class="keyword">return</span> null</div>
+
+    <h3>FilterEngine — алгоритм фильтрации</h3>
+    <div class="callout green">
+      <div class="callout-icon">↳</div>
+      <div class="callout-body"><strong>Динамические фильтры.</strong> Все доступные значения полей <code>chemistrySection</code>, <code>topic</code>, <code>difficulty</code> берутся из загруженных задач через <code>new Set(pool.map(t => t.field))</code>. Новая тема в JSON автоматически появляется в интерфейсе выбора без изменений кода.</div>
+    </div>
+    <div class="algo"><span class="type">FilterConfig</span> {
+  lines?:       number[]    <span class="comment">// подмножество [1..34]</span>
+  sections?:    string[]    <span class="comment">// chemistrySection — из задач</span>
+  topics?:      string[]    <span class="comment">// topic — из задач</span>
+  difficulties?: string[]   <span class="comment">// difficulty — из задач</span>
+  status?:      <span class="val">'all'</span> | <span class="val">'new'</span> | <span class="val">'weak'</span>
+  excludeIds?:  Set&lt;string&gt; <span class="comment">// явно исключить (для штрафных)</span>
+}
+
+<span class="fn">apply</span>(pool, config, progress?):
+  result = pool.slice()
+
+  <span class="keyword">if</span> config.lines:
+    result = result.filter(t => config.lines.includes(t.egeTaskNumber))
+
+  <span class="keyword">if</span> config.sections:
+    result = result.filter(t => config.sections.includes(t.chemistrySection))
+
+  <span class="keyword">if</span> config.topics:
+    result = result.filter(t => config.topics.includes(t.topic))
+
+  <span class="keyword">if</span> config.difficulties:
+    result = result.filter(t => config.difficulties.includes(t.difficulty))
+
+  <span class="keyword">if</span> config.excludeIds:
+    result = result.filter(t => <span class="keyword">not</span> config.excludeIds.has(t.id))
+
+  <span class="keyword">if</span> config.status === <span class="val">'new'</span> && progress:
+    result = result.filter(t => <span class="keyword">not</span> progress.tasks[t.id])
+
+  <span class="keyword">if</span> config.status === <span class="val">'weak'</span> && progress:
+    result = result.filter(t => {
+      d = progress.tasks[t.id]
+      <span class="keyword">return</span> d && d.successRate < <span class="val">0.6</span>
+    })
+
+  <span class="keyword">return</span> result</div>
+
+    <h3>Доступные значения для фильтров (из данных)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Фильтр</th><th>Поле в JSON</th><th>Значения (из текущей БД)</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Линия ЕГЭ</strong></td><td><code>egeTaskNumber</code></td><td>1–34 (34 значения)</td></tr>
+          <tr><td><strong>Раздел химии</strong></td><td><code>chemistrySection</code></td><td>Неорганическая, Органическая, Физическая, Общая, Электрохимия</td></tr>
+          <tr><td><strong>Тема</strong></td><td><code>topic</code></td><td>~50 уникальных тем — динамически</td></tr>
+          <tr><td><strong>Сложность</strong></td><td><code>difficulty</code></td><td>лёгкий, средний, сложный, высокий</td></tr>
+          <tr><td><strong>Статус</strong></td><td>из <code>progress</code></td><td>new (не виденные), weak (successRate &lt; 0.6), all</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section class="section" id="s4">
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <span class="section-title">Генерация без повторов</span>
+    </div>
+
+    <p>Дедупликация работает на уровне сессии. Одно задание не может появиться дважды в рамках одной сессии. Между сессиями задания могут повторяться — это нормально и полезно для тренировки.</p>
+
+    <h3>Алгоритм Fisher-Yates + сессионная дедупликация</h3>
+    <div class="algo"><span class="comment">// Шаг 1: фильтрация и тасование при создании сессии</span>
+<span class="fn">buildQueue</span>(filterConfig, progress):
+  pool = FilterEngine.<span class="fn">apply</span>(TaskPool.<span class="fn">getAll</span>(), filterConfig, progress)
+  queue = <span class="fn">fisherYates</span>(pool.slice())  <span class="comment">// перемешать один раз</span>
+  sessionSeen = <span class="keyword">new</span> Set()
+  <span class="keyword">return</span> {queue, sessionSeen}
+
+<span class="comment">// Шаг 2: получить следующее задание</span>
+<span class="fn">next</span>(state):
+  available = state.queue.filter(t => <span class="keyword">not</span> state.sessionSeen.has(t.id))
+
+  <span class="keyword">if</span> available.isEmpty():
+    <span class="keyword">if</span> mode === <span class="val">'TRAINING'</span>:
+      <span class="comment">// Пул исчерпан — начать новый цикл</span>
+      state.sessionSeen.<span class="fn">clear</span>()
+      state.queue = <span class="fn">fisherYates</span>(state.queue)
+      available = state.queue
+    <span class="keyword">else</span>:
+      <span class="keyword">return</span> END_OF_SESSION
+
+  task = available[<span class="val">0</span>]                <span class="comment">// очередь уже перемешана</span>
+  state.sessionSeen.<span class="fn">add</span>(task.id)
+  <span class="keyword">return</span> ShuffleEngine.<span class="fn">shuffle</span>(task)  <span class="comment">// создать копию с перемешанными вариантами</span>
+
+<span class="comment">// Fisher-Yates in-place shuffle</span>
+<span class="fn">fisherYates</span>(arr):
+  <span class="keyword">for</span> i <span class="keyword">from</span> arr.length - <span class="val">1</span> downto <span class="val">1</span>:
+    j = <span class="fn">randomInt</span>(<span class="val">0</span>, i)
+    swap(arr[i], arr[j])
+  <span class="keyword">return</span> arr</div>
+
+    <h3>Взвешенная выборка (для адаптивного режима)</h3>
+    <p>В адаптивном режиме вместо позиционного выбора из перемешанной очереди используется взвешенная случайная выборка.</p>
+    <div class="algo"><span class="fn">weightedPick</span>(available, progress, adaptiveWeights):
+  <span class="comment">// Вычислить вес для каждого доступного задания</span>
+  <span class="keyword">for</span> each task <span class="keyword">in</span> available:
+    d = progress.tasks[task.id]
+    diffWeight = adaptiveWeights[task.difficulty]
+
+    <span class="keyword">if</span> <span class="keyword">not</span> d:
+      <span class="comment">// Новое задание — повышенный интерес</span>
+      task._w = diffWeight * <span class="val">1.5</span>
+    <span class="keyword">else if</span> d.successRate < <span class="val">0.4</span>:
+      <span class="comment">// Слабое задание — наивысший приоритет</span>
+      task._w = diffWeight * <span class="val">2.5</span>
+    <span class="keyword">else if</span> d.successRate < <span class="val">0.7</span>:
+      <span class="comment">// Зона освоения — нормальный приоритет</span>
+      task._w = diffWeight * <span class="val">1.0</span>
+    <span class="keyword">else</span>:
+      <span class="comment">// Хорошо освоено — низкий приоритет</span>
+      task._w = diffWeight * <span class="val">0.3</span>
+
+  <span class="comment">// Кумулятивная выборка</span>
+  total = <span class="fn">sum</span>(task._w <span class="keyword">for</span> task <span class="keyword">in</span> available)
+  r = <span class="fn">random</span>(<span class="val">0</span>, total)
+  cumulative = <span class="val">0</span>
+  <span class="keyword">for</span> each task <span class="keyword">in</span> available:
+    cumulative += task._w
+    <span class="keyword">if</span> cumulative >= r: <span class="keyword">return</span> task</div>
+  </section>
+
+  <!-- 05 -->
+  <section class="section" id="s5">
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <span class="section-title">Перемешивание вариантов ответов</span>
+    </div>
+
+    <div class="callout green">
+      <div class="callout-icon">↳</div>
+      <div class="callout-body"><strong>Ключевой принцип.</strong> <code>correctAnswer</code> всегда содержит <em>оригинальные номера</em> вариантов (как в JSON). ShuffleEngine перемешивает только отображаемый порядок. Элементы сохраняют свои номера («1) ...», «2) ...»). Проверка всегда работает с оригинальными номерами — correctAnswer не меняется.</div>
+    </div>
+
+    <h3>По типу задания</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Тип</th><th>Перемешиваемое поле</th><th>correctAnswer</th><th>Что перемешивается</th></tr></thead>
+        <tbody>
+          <tr><td><code>CHOICE</code></td><td><code>answerChoices</code></td><td>«124» — номера правильных</td><td>Порядок вариантов, номера сохраняются</td></tr>
+          <tr><td><code>ORDER</code></td><td><code>answerChoices</code></td><td>«3142» — правильная последовательность</td><td>То же</td></tr>
+          <tr><td><code>MATCH</code></td><td><code>matchingOptions</code></td><td>«421» — А→4, Б→2, В→1</td><td>Порядок вариантов из правой колонки</td></tr>
+          <tr><td><code>REACT</code></td><td><code>reactionProducts</code></td><td>«6512» — А→прод.6, Б→5, В→1, Г→2</td><td>Порядок продуктов, номера сохраняются</td></tr>
+          <tr><td><code>NUMBER</code></td><td>—</td><td>«349.44»</td><td>Не перемешивается</td></tr>
+          <tr><td><code>OPEN</code></td><td>—</td><td>Уравнения реакций</td><td>Не перемешивается</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Алгоритм ShuffleEngine</h3>
+    <div class="algo"><span class="fn">shuffle</span>(originalTask):
+  <span class="comment">// Не изменяем оригинал — работаем с копией</span>
+  task = deepCopy(originalTask)
+
+  <span class="keyword">if</span> task.answerChoices:
+    <span class="comment">// Содержит: ["1) глицерин", "2) изопрен", "3) дипропиловый эфир", ...]</span>
+    <span class="comment">// correctAnswer = "421" (индексы по оригинальным номерам)</span>
+    <span class="comment">// Перемешиваем порядок строк — номера внутри строк остаются</span>
+    task.answerChoices = <span class="fn">fisherYates</span>(task.answerChoices.slice())
+    <span class="comment">// correctAnswer не трогаем: "421" по-прежнему означает вар.4, вар.2, вар.1</span>
+
+  <span class="keyword">else if</span> task.matchingOptions:
+    <span class="comment">// Содержит: ["1) H₂O", "2) NaCl", "3) CO₂", "4) KOH"]</span>
+    <span class="comment">// correctAnswer = "243" → А→вар2, Б→вар4, В→вар3</span>
+    <span class="comment">// Меняем порядок отображения в правой колонке</span>
+    task.matchingOptions = <span class="fn">fisherYates</span>(task.matchingOptions.slice())
+    <span class="comment">// correctAnswer не трогаем</span>
+
+  <span class="keyword">else if</span> task.reactionProducts:
+    <span class="comment">// Содержит: ["1) Ca(NO₃)₂ + H₂O", ..., "6) Ca(ClO)₂ + HCl + H₂O"]</span>
+    <span class="comment">// correctAnswer = "6512" → A→прод6, Б→прод5, В→прод1, Г→прод2</span>
+    task.reactionProducts = <span class="fn">fisherYates</span>(task.reactionProducts.slice())
+    <span class="comment">// correctAnswer не трогаем</span>
+
+  <span class="comment">// NUMBER, OPEN — вернуть копию без изменений</span>
+  <span class="keyword">return</span> task</div>
+
+    <div class="callout amber">
+      <div class="callout-icon">!</div>
+      <div class="callout-body"><strong>Проверка ответа не меняется.</strong> Независимо от порядка отображения вариантов, ученик при нажатии выбирает элемент, UI запоминает его оригинальный номер (из строки «N) ...»). Сравнение всегда идёт с оригинальным <code>correctAnswer</code>.</div>
+    </div>
+  </section>
+
+  <!-- 06 -->
+  <section class="section" id="s6">
+    <div class="section-header">
+      <span class="section-num">06</span>
+      <span class="section-title">Режимы работы</span>
+    </div>
+
+    <h3>Матрица режимов</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Режим</th><th>Источник задач</th><th>Выбор задач</th><th>После ответа</th><th>Таймер</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Тренировка</strong></td><td>Выбранные линии/темы</td><td>Случайный из отфильтрованного пула</td><td>Разбор + типичные ошибки</td><td>Нет</td></tr>
+          <tr><td><strong>Экзамен</strong></td><td>Все 34 линии</td><td>1 задание на каждую линию (лучший кандидат)</td><td>Ничего (всё в конце)</td><td>Да</td></tr>
+          <tr><td><strong>Ошибки</strong></td><td>Задания ученика с successRate &lt; 0.6</td><td>Отсортированы по successRate ↑</td><td>Разбор; при неверном — задание в конец очереди</td><td>Нет</td></tr>
+          <tr><td><strong>Адаптивный</strong></td><td>Все доступные</td><td>Взвешенная выборка по AdaptiveEngine</td><td>Разбор; обновить веса EMA</td><td>Нет</td></tr>
+          <tr><td><strong>Штрафные</strong></td><td>Задания из прошлой сессии (неверные) + исторически слабые</td><td>По убыванию «слабости»</td><td>Разбор; повторить если неверно</td><td>Нет</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Алгоритм экзаменационного режима</h3>
+    <div class="algo"><span class="fn">buildExam</span>(progress):
+  allTasks = TaskPool.<span class="fn">getAll</span>([<span class="val">1</span>..<span class="val">34</span>])
+  byLine = <span class="fn">groupBy</span>(allTasks, t => t.egeTaskNumber)
+  session = []
+
+  <span class="keyword">for</span> line <span class="keyword">from</span> <span class="val">1</span> to <span class="val">34</span>:
+    candidates = byLine[line] ?? []
+    <span class="keyword">if</span> candidates.isEmpty(): <span class="keyword">continue</span>
+
+    <span class="comment">// Приоритет: никогда не виденные → слабые → остальные</span>
+    unseen = candidates.filter(t => <span class="keyword">not</span> progress.tasks[t.id])
+    weak   = candidates.filter(t => progress.tasks[t.id]?.successRate < <span class="val">0.5</span>)
+    rest   = candidates.filter(t => <span class="keyword">not</span> in unseen && <span class="keyword">not</span> in weak)
+
+    picked = (unseen || weak || rest)[<span class="val">0</span>]
+    session.push(<span class="fn">fisherYates</span>([picked])[<span class="val">0</span>])  <span class="comment">// в исходном порядке, вар.перемешаны</span>
+
+  <span class="keyword">return</span> Session {
+    mode:               <span class="val">'EXAM'</span>,
+    tasks:              session.map(ShuffleEngine.<span class="fn">shuffle</span>),
+    timerSeconds:       <span class="val">210</span> * <span class="val">60</span>,      <span class="comment">// 3.5 часа</span>
+    showSolutionAfter:  <span class="keyword">false</span>,
+    allowHints:         <span class="keyword">false</span>,
+    scoreOnComplete:    <span class="keyword">true</span>
+  }</div>
+
+    <h3>Алгоритм режима повторения ошибок</h3>
+    <div class="algo"><span class="fn">buildErrorRepeat</span>(progress, filterConfig?):
+  allTasks = TaskPool.<span class="fn">getAll</span>(<span class="fn">getAllLines</span>())
+
+  <span class="comment">// Выбираем задания с историей неудач</span>
+  weakTasks = allTasks.filter(t => {
+    d = progress.tasks[t.id]
+    <span class="keyword">return</span> d && d.attempts >= <span class="val">1</span> && d.successRate < <span class="val">0.6</span>
+  })
+
+  <span class="comment">// Дополнительная фильтрация по линии/теме (опционально)</span>
+  <span class="keyword">if</span> filterConfig:
+    weakTasks = FilterEngine.<span class="fn">apply</span>(weakTasks, filterConfig)
+
+  <span class="comment">// Сортировка: самые слабые — первыми</span>
+  weakTasks.<span class="fn">sort</span>((a, b) =>
+    progress.tasks[a.id].successRate - progress.tasks[b.id].successRate
+  )
+
+  <span class="keyword">return</span> Session {
+    mode:              <span class="val">'ERROR_REPEAT'</span>,
+    tasks:             weakTasks.map(ShuffleEngine.<span class="fn">shuffle</span>),
+    showSolutionAfter: <span class="keyword">true</span>,
+    repeatIfWrong:     <span class="keyword">true</span>,   <span class="comment">// неверно → задание в конец очереди</span>
+    endCondition:      <span class="val">'all_correct_once'</span>
+  }</div>
+  </section>
+
+  <!-- 07 -->
+  <section class="section" id="s7">
+    <div class="section-header">
+      <span class="section-num">07</span>
+      <span class="section-title">Адаптивная сложность</span>
+    </div>
+
+    <p>Генератор отслеживает эффективность ученика на каждом уровне сложности через экспоненциальное скользящее среднее (EMA). Цель — удерживать ученика в «зоне оптимального вызова»: 40–70% правильных ответов. Слишком легко — задания скучны. Слишком сложно — ученик демотивирован.</p>
+
+    <h3>Алгоритм EMA-адаптации</h3>
+    <div class="algo"><span class="comment">// Состояние AdaptiveEngine — хранится в localStorage per student</span>
+<span class="type">AdaptiveState</span> {
+  ema: {
+    <span class="val">'лёгкий'</span>:  <span class="val">0.5</span>,   <span class="comment">// начальное значение — нейтральное</span>
+    <span class="val">'средний'</span>:  <span class="val">0.5</span>,
+    <span class="val">'сложный'</span>:  <span class="val">0.5</span>,
+    <span class="val">'высокий'</span>:  <span class="val">0.5</span>
+  }
+}
+
+<span class="keyword">const</span> ALPHA = <span class="val">0.15</span>  <span class="comment">// скорость обновления: 0.1 = медленно, 0.3 = быстро</span>
+
+<span class="fn">update</span>(difficulty, correct):
+  prev = state.ema[difficulty]
+  state.ema[difficulty] = ALPHA * (correct ? <span class="val">1</span> : <span class="val">0</span>) + (<span class="val">1</span> - ALPHA) * prev
+  <span class="comment">// EMA меняется медленно: 10 неверных подряд: 0.5 → 0.5*0.85^10 ≈ 0.10</span>
+  <span class="comment">// EMA меняется медленно: 10 верных подряд:   0.5 → 1 - 0.5*0.85^10 ≈ 0.90</span>
+
+<span class="fn">getWeights</span>():
+  order = [<span class="val">'лёгкий'</span>, <span class="val">'средний'</span>, <span class="val">'сложный'</span>, <span class="val">'высокий'</span>]
+  weights = {<span class="val">'лёгкий'</span>: <span class="val">0.25</span>, <span class="val">'средний'</span>: <span class="val">0.25</span>, <span class="val">'сложный'</span>: <span class="val">0.25</span>, <span class="val">'высокий'</span>: <span class="val">0.25</span>}
+
+  <span class="keyword">for</span> i, level <span class="keyword">in</span> enumerate(order):
+    ema = state.ema[level]
+
+    <span class="keyword">if</span> ema > <span class="val">0.75</span>:
+      <span class="comment">// Уровень слишком лёгкий — снижаем его вес, повышаем следующего</span>
+      weights[level] *= <span class="val">0.4</span>
+      <span class="keyword">if</span> i + <span class="val">1</span> < order.length:
+        weights[order[i+<span class="val">1</span>]] *= <span class="val">2.0</span>
+
+    <span class="keyword">else if</span> ema < <span class="val">0.35</span>:
+      <span class="comment">// Уровень слишком сложный — снижаем его вес, повышаем предыдущего</span>
+      weights[level] *= <span class="val">0.4</span>
+      <span class="keyword">if</span> i - <span class="val">1</span> >= <span class="val">0</span>:
+        weights[order[i-<span class="val">1</span>]] *= <span class="val">2.0</span>
+
+    <span class="comment">// 0.35–0.75 — зона оптимального вызова, вес не изменяем</span>
+
+  <span class="comment">// Нормализация до суммы = 1</span>
+  total = <span class="fn">sum</span>(weights.values())
+  <span class="keyword">return</span> {k: v / total <span class="keyword">for</span> k, v <span class="keyword">in</span> weights}</div>
+
+    <h3>Пример динамики весов</h3>
+    <p>Ученик отвечает верно на 90% лёгких заданий и на 30% сложных. Генератор смещается в сторону среднего и сложного.</p>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;margin:14px 0">
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-3);margin-bottom:12px;font-weight:700">После 20 ответов</div>
+      <div class="weight-bar"><span class="weight-label">лёгкий</span><div class="weight-track"><div class="weight-fill" style="width:8%;background:var(--accent-green)"></div></div><span style="font-size:11px;color:var(--text-3);margin-left:8px;font-variant-numeric:tabular-nums">8%</span></div>
+      <div class="weight-bar"><span class="weight-label">средний</span><div class="weight-track"><div class="weight-fill" style="width:45%;background:var(--accent)"></div></div><span style="font-size:11px;color:var(--text-3);margin-left:8px;font-variant-numeric:tabular-nums">45%</span></div>
+      <div class="weight-bar"><span class="weight-label">сложный</span><div class="weight-track"><div class="weight-fill" style="width:38%;background:var(--accent-amber)"></div></div><span style="font-size:11px;color:var(--text-3);margin-left:8px;font-variant-numeric:tabular-nums">38%</span></div>
+      <div class="weight-bar"><span class="weight-label">высокий</span><div class="weight-track"><div class="weight-fill" style="width:9%;background:var(--accent-red)"></div></div><span style="font-size:11px;color:var(--text-3);margin-left:8px;font-variant-numeric:tabular-nums">9%</span></div>
+    </div>
+  </section>
+
+  <!-- 08 -->
+  <section class="section" id="s8">
+    <div class="section-header">
+      <span class="section-num">08</span>
+      <span class="section-title">Штрафные задания</span>
+    </div>
+
+    <p>Штрафные задания создаются автоматически двумя способами: после каждой сессии (из ошибок текущей сессии) и по запросу (из накопленной истории слабых заданий).</p>
+
+    <h3>Источники штрафных заданий</h3>
+    <div class="card-grid">
+      <div class="card red">
+        <div class="card-title">Из текущей сессии</div>
+        <div class="card-desc">Все задания, на которые дан неверный ответ в только что завершённой сессии. Собираются немедленно после завершения.</div>
+      </div>
+      <div class="card amber">
+        <div class="card-title">Из истории (накопленные)</div>
+        <div class="card-desc">Задания с successRate &lt; 0.5 при числе попыток ≥ 2. То есть ученик пробовал несколько раз, но не освоил.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Никогда не верные</div>
+        <div class="card-desc">Задания, у которых attempts ≥ 1 и correct === 0. Наивысший приоритет в штрафной очереди.</div>
+      </div>
+    </div>
+
+    <h3>Алгоритм генерации штрафных</h3>
+    <div class="algo"><span class="fn">buildPenalty</span>(lastSessionResults, progress):
+  <span class="comment">// 1. Из текущей сессии: неверные ответы</span>
+  wrongNow = lastSessionResults
+    .filter(r => <span class="keyword">not</span> r.correct)
+    .map(r => r.taskId)
+
+  <span class="comment">// 2. Из истории: слабые задания с достаточным числом попыток</span>
+  historicWeak = Object.<span class="fn">entries</span>(progress.tasks)
+    .filter(([id, d]) => d.attempts >= <span class="val">2</span> && d.successRate < <span class="val">0.5</span>)
+    .map(([id]) => id)
+
+  <span class="comment">// 3. Объединение без дублей</span>
+  penaltyIds = <span class="keyword">new</span> Set([...wrongNow, ...historicWeak])
+
+  <span class="comment">// 4. Загрузить объекты задач из пула (задачи уже в кэше)</span>
+  penaltyTasks = [...penaltyIds]
+    .map(id => TaskPool.<span class="fn">getById</span>(id))
+    .filter(Boolean)
+
+  <span class="comment">// 5. Сортировка: никогда не верные первыми, потом по successRate ↑</span>
+  penaltyTasks.<span class="fn">sort</span>((a, b) => {
+    da = progress.tasks[a.id]
+    db = progress.tasks[b.id]
+    neverCorrect_a = da.correct === <span class="val">0</span> ? <span class="val">0</span> : <span class="val">1</span>
+    neverCorrect_b = db.correct === <span class="val">0</span> ? <span class="val">0</span> : <span class="val">1</span>
+    <span class="keyword">if</span> neverCorrect_a !== neverCorrect_b: <span class="keyword">return</span> neverCorrect_a - neverCorrect_b
+    <span class="keyword">return</span> da.successRate - db.successRate
+  })
+
+  <span class="keyword">return</span> Session {
+    mode:              <span class="val">'PENALTY'</span>,
+    name:              <span class="val">`Штрафные: ${</span>today<span class="val">}`</span>,
+    tasks:             penaltyTasks.map(ShuffleEngine.<span class="fn">shuffle</span>),
+    showSolutionAfter: <span class="keyword">true</span>,
+    allowHints:        <span class="keyword">true</span>,
+    repeatIfWrong:     <span class="keyword">true</span>,   <span class="comment">// неверно → в конец очереди</span>
+    endCondition:      <span class="val">'all_correct_once'</span>
+  }
+
+<span class="comment">// Условие завершения: repeatIfWrong = true</span>
+<span class="fn">processAnswer</span>(task, correct, session):
+  <span class="keyword">if</span> <span class="keyword">not</span> correct && session.repeatIfWrong:
+    <span class="comment">// Задание уходит в конец очереди с новым перемешиванием вариантов</span>
+    session.queue.<span class="fn">push</span>(ShuffleEngine.<span class="fn">shuffle</span>(task))
+  <span class="comment">// Сессия завершается только когда queue опустела</span></div>
+  </section>
+
+  <!-- 09 -->
+  <section class="section" id="s9">
+    <div class="section-header">
+      <span class="section-num">09</span>
+      <span class="section-title">Домашние задания</span>
+    </div>
+
+    <p>Домашние задания создаются двумя способами: автоматически (на основе слабых линий ученика) и вручную преподавателем. В обоих случаях задания берутся из JSON-базы без жёсткой привязки к конкретным ID.</p>
+
+    <h3>Алгоритм автоматического домашнего задания</h3>
+    <div class="algo"><span class="fn">buildHomeworkAuto</span>(progress):
+  <span class="comment">// 1. Найти слабые линии (successRate < 0.6)</span>
+  lineStats = <span class="fn">computeLineStats</span>(progress)
+  weakLines = lineStats
+    .filter(l => l.successRate < <span class="val">0.6</span>)
+    .sort((a, b) => a.successRate - b.successRate)
+    .slice(<span class="val">0</span>, <span class="val">3</span>)       <span class="comment">// топ-3 самых слабых</span>
+
+  <span class="keyword">if</span> weakLines.isEmpty():
+    <span class="comment">// Все линии освоены — взять новые или наименее освоенные</span>
+    weakLines = lineStats.<span class="fn">sort</span>((a, b) => a.seen - b.seen).<span class="fn">slice</span>(<span class="val">0</span>, <span class="val">3</span>)
+
+  <span class="comment">// 2. Набрать задания: 2-3 на каждую слабую линию</span>
+  tasks = []
+  <span class="keyword">for</span> stat <span class="keyword">in</span> weakLines:
+    pool = TaskPool.<span class="fn">get</span>(stat.lineNum)
+
+    <span class="comment">// Приоритет: новые (не виденные) → слабые (successRate < 0.5)</span>
+    unseen  = pool.filter(t => <span class="keyword">not</span> progress.tasks[t.id])
+    seenWeak = pool.filter(t => progress.tasks[t.id]?.successRate < <span class="val">0.5</span>)
+    candidates = [...unseen, ...seenWeak]
+
+    tasks.<span class="fn">push</span>(...candidates.<span class="fn">slice</span>(<span class="val">0</span>, <span class="val">3</span>))
+
+  <span class="keyword">return</span> Assignment {
+    type:        <span class="val">'HOMEWORK'</span>,
+    origin:      <span class="val">'auto'</span>,
+    name:        <span class="val">`ДЗ: ${weakLines.map(l => `Линия ${l.lineNum}`).join(', ')}`</span>,
+    targetLines: weakLines.map(l => l.lineNum),
+    tasks:       tasks.map(ShuffleEngine.<span class="fn">shuffle</span>),
+    deadline:    <span class="fn">addDays</span>(today, <span class="val">7</span>),
+    createdAt:   today
+  }
+
+<span class="comment">// Домашнее задание от преподавателя</span>
+<span class="fn">buildHomeworkTeacher</span>(teacherAssignment, progress):
+  tasks = []
+  <span class="keyword">for</span> lineNum <span class="keyword">in</span> teacherAssignment.lines:
+    pool = TaskPool.<span class="fn">get</span>(lineNum)
+    unseen   = pool.filter(t => <span class="keyword">not</span> progress.tasks[t.id])
+    seenWeak = pool.filter(t => progress.tasks[t.id]?.successRate < <span class="val">0.6</span>)
+    candidates = [...unseen, ...seenWeak, ...pool]
+    tasks.<span class="fn">push</span>(...candidates.<span class="fn">slice</span>(<span class="val">0</span>, teacherAssignment.minTasksPerLine))
+
+  <span class="keyword">return</span> Assignment {
+    type:      <span class="val">'HOMEWORK'</span>,
+    origin:    <span class="val">'teacher'</span>,
+    name:      teacherAssignment.title,
+    tasks:     tasks.map(ShuffleEngine.<span class="fn">shuffle</span>),
+    deadline:  teacherAssignment.deadline,
+    teacherId: teacherAssignment.teacherCode
+  }</div>
+
+    <h3>Отображение статуса домашних заданий</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Состояние</th><th>Условие</th><th>Действие</th></tr></thead>
+        <tbody>
+          <tr><td>Новое</td><td>createdAt ≤ сегодня &lt; deadline, не начато</td><td>Кнопка «Начать»</td></tr>
+          <tr><td>В процессе</td><td>Начато, completedCount &lt; tasks.length</td><td>Кнопка «Продолжить», прогресс-бар</td></tr>
+          <tr><td>Выполнено</td><td>completedCount = tasks.length</td><td>Отметка + дата выполнения</td></tr>
+          <tr><td>Просрочено</td><td>сегодня &gt; deadline, не выполнено</td><td>Красная отметка, кнопка «Сделать сейчас»</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="section" id="s10">
+    <div class="section-header">
+      <span class="section-num">10</span>
+      <span class="section-title">Статистика ошибок</span>
+    </div>
+
+    <h3>Модель данных StatisticsEngine</h3>
+    <div class="algo"><span class="comment">// Все вычисляемые показатели — производные от progress в localStorage</span>
+<span class="comment">// StatisticsEngine не хранит данные — только вычисляет по требованию</span>
+
+<span class="fn">computeAll</span>(progress, studentId):
+  tasks = progress.tasks         <span class="comment">// {taskId → AttemptRecord}</span>
+  sessions = progress.sessions   <span class="comment">// Session[]</span>
+
+  <span class="keyword">return</span> {
+    byLine:       <span class="fn">groupStats</span>(tasks, t => t.egeTaskNumber),
+    bySection:    <span class="fn">groupStats</span>(tasks, t => t.chemistrySection),
+    byDifficulty: <span class="fn">groupStats</span>(tasks, t => t.difficulty),
+    byTopic:      <span class="fn">groupStats</span>(tasks, t => t.topic),
+    weakTasks:    <span class="fn">computeWeakTasks</span>(tasks),
+    weakLines:    <span class="fn">computeWeakLines</span>(tasks),
+    streak:       <span class="fn">computeStreak</span>(sessions),
+    totalAttempts:<span class="fn">sum</span>(tasks.values(), d => d.attempts),
+    totalCorrect: <span class="fn">sum</span>(tasks.values(), d => d.correct),
+    predicted:    <span class="fn">computePredictedScore</span>(tasks)
+  }
+
+<span class="fn">groupStats</span>(tasks, keyFn):
+  groups = {}
+  <span class="keyword">for</span> [taskId, record] <span class="keyword">in</span> tasks:
+    task = TaskPool.<span class="fn">getById</span>(taskId)
+    key = <span class="fn">keyFn</span>(task)
+    groups[key] = groups[key] ?? {seen:<span class="val">0</span>, correct:<span class="val">0</span>, attempts:<span class="val">0</span>}
+    groups[key].seen     += <span class="val">1</span>
+    groups[key].correct  += record.correct
+    groups[key].attempts += record.attempts
+  <span class="keyword">for</span> key <span class="keyword">in</span> groups:
+    groups[key].successRate = groups[key].correct / groups[key].seen
+  <span class="keyword">return</span> groups
+
+<span class="fn">computeWeakTasks</span>(tasks):
+  <span class="keyword">return</span> Object.<span class="fn">entries</span>(tasks)
+    .filter(([id, d]) => d.attempts >= <span class="val">2</span> && d.successRate < <span class="val">0.5</span>)
+    .sort(([,a], [,b]) => a.successRate - b.successRate)
+    .map(([id]) => id)
+
+<span class="fn">computeStreak</span>(sessions):
+  dates = sessions.map(s => s.date.toDateString())
+  unique = [...<span class="keyword">new</span> Set(dates)].<span class="fn">sort</span>().<span class="fn">reverse</span>()
+  streak = <span class="val">0</span>
+  prev = today
+  <span class="keyword">for</span> dateStr <span class="keyword">in</span> unique:
+    d = <span class="keyword">new</span> Date(dateStr)
+    <span class="keyword">if</span> diffDays(prev, d) <= <span class="val">1</span>:
+      streak++
+      prev = d
+    <span class="keyword">else</span>: <span class="keyword">break</span>
+  <span class="keyword">return</span> streak</div>
+
+    <h3>Прогноз балла ЕГЭ</h3>
+    <div class="algo"><span class="fn">computePredictedScore</span>(tasks):
+  <span class="comment">// Первичные баллы по линиям (приближение по критериям ФИПИ)</span>
+  LINE_POINTS = {
+    <span class="val">1</span>:<span class="val">1</span>, <span class="val">2</span>:<span class="val">1</span>, <span class="val">3</span>:<span class="val">1</span>, <span class="val">4</span>:<span class="val">1</span>, <span class="val">5</span>:<span class="val">1</span>, <span class="val">6</span>:<span class="val">1</span>, <span class="val">7</span>:<span class="val">1</span>, <span class="val">8</span>:<span class="val">1</span>,
+    <span class="val">9</span>:<span class="val">2</span>, <span class="val">10</span>:<span class="val">1</span>, <span class="val">11</span>:<span class="val">2</span>, <span class="val">12</span>:<span class="val">1</span>, <span class="val">13</span>:<span class="val">1</span>, <span class="val">14</span>:<span class="val">1</span>, <span class="val">15</span>:<span class="val">2</span>, <span class="val">16</span>:<span class="val">1</span>,
+    <span class="val">17</span>:<span class="val">1</span>, <span class="val">18</span>:<span class="val">1</span>, <span class="val">19</span>:<span class="val">1</span>, <span class="val">20</span>:<span class="val">1</span>, <span class="val">21</span>:<span class="val">2</span>, <span class="val">22</span>:<span class="val">1</span>, <span class="val">23</span>:<span class="val">1</span>, <span class="val">24</span>:<span class="val">1</span>,
+    <span class="val">25</span>:<span class="val">1</span>, <span class="val">26</span>:<span class="val">1</span>, <span class="val">27</span>:<span class="val">1</span>, <span class="val">28</span>:<span class="val">1</span>,
+    <span class="val">29</span>:<span class="val">2</span>, <span class="val">30</span>:<span class="val">2</span>, <span class="val">31</span>:<span class="val">3</span>, <span class="val">32</span>:<span class="val">3</span>, <span class="val">33</span>:<span class="val">3</span>, <span class="val">34</span>:<span class="val">4</span>
+  }
+  MAX_PRIMARY = <span class="val">56</span>
+
+  lineStats = <span class="fn">groupStats</span>(tasks, t => t.egeTaskNumber)
+  primaryScore = <span class="val">0</span>
+
+  <span class="keyword">for</span> [line, stats] <span class="keyword">in</span> lineStats:
+    pointsMax = LINE_POINTS[parseInt(line)] ?? <span class="val">1</span>
+    primaryScore += stats.successRate * pointsMax
+
+  primaryScore = Math.<span class="fn">round</span>(primaryScore)
+
+  <span class="comment">// Приближённый перевод в 100-балльную шкалу (таблица ФИПИ)</span>
+  scaledScore = <span class="fn">primaryToScaled</span>(primaryScore, MAX_PRIMARY)
+
+  <span class="keyword">return</span> {primary: primaryScore, maxPrimary: MAX_PRIMARY, scaled: scaledScore}</div>
+
+    <h3>Сводка производимых метрик</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Метрика</th><th>Формула</th><th>Назначение</th></tr></thead>
+        <tbody>
+          <tr><td><code>successRate</code></td><td>correct / seen</td><td>Основной показатель освоения темы или задания</td></tr>
+          <tr><td><code>weakTasks</code></td><td>attempts ≥ 2 && successRate &lt; 0.5</td><td>Список для штрафных и режима ошибок</td></tr>
+          <tr><td><code>weakLines</code></td><td>successRate(line) &lt; 0.6</td><td>Источник для автоматического домашнего задания</td></tr>
+          <tr><td><code>streak</code></td><td>Дни подряд с хотя бы 1 сессией</td><td>Мотивационный показатель</td></tr>
+          <tr><td><code>ema[difficulty]</code></td><td>EMA последних ответов по уровню</td><td>Вход для AdaptiveEngine</td></tr>
+          <tr><td><code>predictedScore</code></td><td>Σ successRate × баллы_линии</td><td>Прогноз первичного и тестового балла ЕГЭ</td></tr>
+          <tr><td><code>avgTimeMs</code></td><td>totalTimeMs / attempts</td><td>Диагностика: медленно = неуверенность, быстро = догадка</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+</main>
+
+<script>
+const sections = document.querySelectorAll('.section');
+const links = document.querySelectorAll('.sidebar a');
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      links.forEach(l => l.classList.remove('active'));
+      const m = document.querySelector(`.sidebar a[href="#${e.target.id}"]`);
+      if (m) m.classList.add('active');
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px', threshold: 0 });
+sections.forEach(s => obs.observe(s));
+</script>

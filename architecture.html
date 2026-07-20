@@ -1,0 +1,1130 @@
+<title>Архитектура тренажёра ЕГЭ химия</title>
+<style>
+  :root {
+    --bg: #F4F6FA;
+    --surface: #FFFFFF;
+    --surface-2: #EEF1F8;
+    --border: #D8DEE9;
+    --text: #1C2333;
+    --text-2: #4A5568;
+    --text-3: #8491A3;
+    --accent: #0779B8;
+    --accent-teal: #00897B;
+    --accent-amber: #D97706;
+    --accent-red: #C0392B;
+    --sidebar-bg: #111827;
+    --sidebar-text: #CBD5E0;
+    --sidebar-active: #38BDF8;
+    --sidebar-hover: rgba(255,255,255,0.07);
+    --code-bg: #E8EDF5;
+    --tag-bg: #E0F2FE;
+    --tag-text: #0369A1;
+    --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.04);
+    --radius: 6px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0E1117;
+      --surface: #161B27;
+      --surface-2: #1E2534;
+      --border: #2A3347;
+      --text: #E2E8F0;
+      --text-2: #94A3B8;
+      --text-3: #64748B;
+      --accent: #38BDF8;
+      --accent-teal: #2DD4BF;
+      --accent-amber: #FBBF24;
+      --sidebar-bg: #090C14;
+      --sidebar-text: #94A3B8;
+      --code-bg: #1A2036;
+      --tag-bg: #0C2340;
+      --tag-text: #7DD3FC;
+      --shadow: 0 1px 3px rgba(0,0,0,.3), 0 4px 12px rgba(0,0,0,.2);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0E1117; --surface: #161B27; --surface-2: #1E2534;
+    --border: #2A3347; --text: #E2E8F0; --text-2: #94A3B8;
+    --text-3: #64748B; --accent: #38BDF8; --accent-teal: #2DD4BF;
+    --accent-amber: #FBBF24; --sidebar-bg: #090C14; --sidebar-text: #94A3B8;
+    --code-bg: #1A2036; --tag-bg: #0C2340; --tag-text: #7DD3FC;
+    --shadow: 0 1px 3px rgba(0,0,0,.3), 0 4px 12px rgba(0,0,0,.2);
+  }
+  :root[data-theme="light"] {
+    --bg: #F4F6FA; --surface: #FFFFFF; --surface-2: #EEF1F8;
+    --border: #D8DEE9; --text: #1C2333; --text-2: #4A5568;
+    --text-3: #8491A3; --accent: #0779B8; --accent-teal: #00897B;
+    --accent-amber: #D97706; --sidebar-bg: #111827; --sidebar-text: #CBD5E0;
+    --sidebar-active: #38BDF8; --code-bg: #E8EDF5; --tag-bg: #E0F2FE;
+    --tag-text: #0369A1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--text);
+    background: var(--bg);
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 228px;
+    min-width: 228px;
+    background: var(--sidebar-bg);
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    overflow-y: auto;
+    padding: 0 0 32px;
+    z-index: 100;
+  }
+  .sidebar-header {
+    padding: 20px 20px 14px;
+    border-bottom: 1px solid rgba(255,255,255,.07);
+  }
+  .sidebar-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--sidebar-active, #38BDF8);
+    background: rgba(56,189,248,.12);
+    padding: 2px 7px;
+    border-radius: 3px;
+    margin-bottom: 8px;
+  }
+  .sidebar-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #E2E8F0;
+    line-height: 1.4;
+  }
+  .sidebar-sub {
+    font-size: 11px;
+    color: var(--sidebar-text);
+    margin-top: 3px;
+  }
+  .sidebar-section {
+    padding: 18px 0 4px 16px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.3);
+  }
+  .sidebar a {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 20px 7px 16px;
+    font-size: 12.5px;
+    color: var(--sidebar-text);
+    text-decoration: none;
+    line-height: 1.4;
+    transition: background .15s, color .15s;
+    border-left: 2px solid transparent;
+  }
+  .sidebar a:hover { background: var(--sidebar-hover); color: #E2E8F0; }
+  .sidebar a.active { background: rgba(56,189,248,.1); color: var(--sidebar-active, #38BDF8); border-left-color: var(--sidebar-active, #38BDF8); }
+  .sidebar a .num {
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    color: rgba(255,255,255,.25);
+    min-width: 16px;
+    margin-top: 1px;
+  }
+
+  /* ── MAIN ── */
+  .main {
+    margin-left: 228px;
+    flex: 1;
+    max-width: calc(100% - 228px);
+  }
+  .main-inner {
+    max-width: 820px;
+    padding: 48px 40px 80px;
+  }
+
+  /* ── HERO ── */
+  .doc-hero {
+    margin-bottom: 48px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--border);
+  }
+  .doc-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  .doc-title {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -.02em;
+    color: var(--text);
+    text-wrap: balance;
+    margin-bottom: 14px;
+  }
+  .doc-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-top: 18px;
+  }
+  .meta-item { display: flex; flex-direction: column; gap: 1px; }
+  .meta-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--text-3); }
+  .meta-value { font-size: 13px; font-weight: 600; color: var(--text-2); }
+  .meta-value.accent { color: var(--accent); }
+
+  /* ── SECTIONS ── */
+  .section { margin-bottom: 56px; scroll-margin-top: 24px; }
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-num {
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    letter-spacing: .02em;
+    min-width: 24px;
+  }
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    color: var(--text);
+  }
+  h3 {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 24px 0 10px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+  p { color: var(--text-2); margin-bottom: 12px; }
+  p:last-child { margin-bottom: 0; }
+
+  /* ── CARDS ── */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .card.teal { border-left-color: var(--accent-teal); }
+  .card.amber { border-left-color: var(--accent-amber); }
+  .card.red { border-left-color: var(--accent-red); }
+  .card-title { font-size: 12.5px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+  .card-desc { font-size: 12px; color: var(--text-2); line-height: 1.5; }
+  .card-file { font-size: 11px; font-family: 'SFMono-Regular', Consolas, monospace; color: var(--accent); margin-top: 5px; }
+
+  /* ── CODE ── */
+  pre, code {
+    font-family: 'SFMono-Regular', Consolas, 'Courier New', monospace;
+    font-size: 12.5px;
+  }
+  code {
+    background: var(--code-bg);
+    color: var(--accent);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    overflow-x: auto;
+    color: var(--text-2);
+    line-height: 1.6;
+    margin: 14px 0;
+  }
+  pre code { background: none; color: inherit; padding: 0; }
+
+  /* ── TABLE ── */
+  .table-wrap { overflow-x: auto; margin: 14px 0; border-radius: var(--radius); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    background: var(--surface);
+  }
+  th {
+    background: var(--surface-2);
+    color: var(--text-3);
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-2);
+    vertical-align: top;
+    line-height: 1.5;
+  }
+  tr:last-child td { border-bottom: none; }
+  td code { font-size: 11.5px; }
+
+  /* ── CALLOUT ── */
+  .callout {
+    display: flex;
+    gap: 12px;
+    background: var(--tag-bg);
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    margin: 14px 0;
+  }
+  .callout-icon { font-size: 16px; line-height: 1.5; flex-shrink: 0; }
+  .callout-body { font-size: 13px; color: var(--text-2); line-height: 1.55; }
+  .callout-body strong { color: var(--text); }
+  .callout.amber {
+    background: color-mix(in srgb, var(--accent-amber) 10%, transparent);
+    border-color: color-mix(in srgb, var(--accent-amber) 30%, transparent);
+  }
+  .callout.teal {
+    background: color-mix(in srgb, var(--accent-teal) 10%, transparent);
+    border-color: color-mix(in srgb, var(--accent-teal) 30%, transparent);
+  }
+
+  /* ── FLOW DIAGRAM ── */
+  .flow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0;
+    margin: 16px 0;
+  }
+  .flow-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    box-shadow: var(--shadow);
+  }
+  .flow-box.accent { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+  .flow-box.teal { border-color: var(--accent-teal); color: var(--accent-teal); background: color-mix(in srgb, var(--accent-teal) 8%, var(--surface)); }
+  .flow-box.amber { border-color: var(--accent-amber); color: var(--accent-amber); background: color-mix(in srgb, var(--accent-amber) 8%, var(--surface)); }
+  .flow-arrow {
+    padding: 0 6px;
+    color: var(--text-3);
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  /* ── TAG ── */
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .tag {
+    background: var(--tag-bg);
+    color: var(--tag-text);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 3px;
+    letter-spacing: .02em;
+  }
+  .tag.teal { background: color-mix(in srgb, var(--accent-teal) 12%, transparent); color: var(--accent-teal); }
+  .tag.amber { background: color-mix(in srgb, var(--accent-amber) 12%, transparent); color: var(--accent-amber); }
+
+  /* ── LIST ── */
+  ul, ol { padding-left: 20px; margin: 10px 0; }
+  li { color: var(--text-2); margin-bottom: 5px; font-size: 13.5px; }
+  li::marker { color: var(--accent); }
+  ul.plain { list-style: none; padding-left: 0; }
+  ul.plain li { padding-left: 14px; position: relative; }
+  ul.plain li::before { content: '—'; position: absolute; left: 0; color: var(--text-3); }
+
+  /* ── DIVIDER ── */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
+
+  /* ── STORAGE SCHEMA ── */
+  .storage-key {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--surface-2);
+    border-radius: var(--radius);
+    margin-bottom: 8px;
+    border: 1px solid var(--border);
+  }
+  .sk-key { font-family: monospace; font-size: 12px; color: var(--accent); font-weight: 700; min-width: 200px; }
+  .sk-desc { font-size: 12.5px; color: var(--text-2); }
+  .sk-size { font-size: 11px; color: var(--text-3); margin-left: auto; white-space: nowrap; }
+
+  @media (max-width: 800px) {
+    .sidebar { width: 100%; height: auto; position: relative; }
+    .main { margin-left: 0; max-width: 100%; }
+    .main-inner { padding: 24px 20px 60px; }
+    body { flex-direction: column; }
+  }
+</style>
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-badge">Tech Spec</div>
+    <div class="sidebar-title">ЕГЭ Химия<br>Тренажёр</div>
+    <div class="sidebar-sub">Архитектура v1.0</div>
+  </div>
+  <div class="sidebar-section">Разделы</div>
+  <a href="#s1" class="active"><span class="num">01</span> Стек и принципы</a>
+  <a href="#s2"><span class="num">02</span> Модули приложения</a>
+  <a href="#s3"><span class="num">03</span> Структура интерфейса</a>
+  <a href="#s4"><span class="num">04</span> Взаимодействие компонентов</a>
+  <a href="#s5"><span class="num">05</span> JSON — источники данных</a>
+  <a href="#s6"><span class="num">06</span> Загрузка заданий</a>
+  <a href="#s7"><span class="num">07</span> Прогресс ученика</a>
+  <a href="#s8"><span class="num">08</span> Кабинет преподавателя</a>
+  <a href="#s9"><span class="num">09</span> Кабинет ученика</a>
+  <a href="#s10"><span class="num">10</span> Масштабируемость</a>
+</nav>
+
+<!-- Main -->
+<main class="main">
+<div class="main-inner">
+
+  <!-- Hero -->
+  <div class="doc-hero">
+    <div class="doc-eyebrow">Техническая архитектура · ЕГЭ Химия Тренажёр</div>
+    <div class="doc-title">Архитектура<br>статического тренажёра</div>
+    <p>Полное описание структуры, модулей и потоков данных. Приложение работает без сервера — чистый HTML + CSS + JS, данные хранятся в <code>localStorage</code>.</p>
+    <div class="doc-meta">
+      <div class="meta-item">
+        <span class="meta-label">Задания</span>
+        <span class="meta-value accent">392 задания</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Линий ЕГЭ</span>
+        <span class="meta-value accent">34 линии (1–34)</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Реакций в базе</span>
+        <span class="meta-value accent">332</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Стек</span>
+        <span class="meta-value">HTML · CSS · Vanilla JS</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Хранение</span>
+        <span class="meta-value">localStorage</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 01 -->
+  <section class="section" id="s1">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <span class="section-title">Стек и ключевые принципы</span>
+    </div>
+
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-title">Без сервера</div>
+        <div class="card-desc">Всё открывается через <code>file://</code> или любой статический хостинг. Нет backend, нет базы данных на сервере.</div>
+      </div>
+      <div class="card teal">
+        <div class="card-title">SPA на hash-роутинге</div>
+        <div class="card-desc">Один <code>index.html</code>. Навигация через <code>#/student</code>, <code>#/train/8</code>, <code>#/teacher</code> и т.д.</div>
+      </div>
+      <div class="card amber">
+        <div class="card-title">Ленивая загрузка JSON</div>
+        <div class="card-desc">Файлы заданий (<code>tasks_lineN.json</code>) грузятся только при первом обращении к линии, затем кэшируются в памяти.</div>
+      </div>
+      <div class="card red">
+        <div class="card-title">Офлайн-режим</div>
+        <div class="card-desc">После первого открытия приложение работает без интернета — все ресурсы локальны.</div>
+      </div>
+    </div>
+
+    <h3>Файловая структура проекта</h3>
+    <pre><code>егэ-химия-тренажер/
+├── index.html               # Точка входа, SPA-оболочка
+├── css/
+│   ├── base.css             # Сброс, переменные, типографика
+│   ├── components.css       # Виджеты заданий, карточки
+│   └── themes.css           # Светлая / тёмная тема
+├── js/
+│   ├── core/
+│   │   ├── router.js        # Hash-роутер
+│   │   ├── store.js         # Централизованное состояние + localStorage
+│   │   ├── taskLoader.js    # Fetch + кэш JSON-файлов
+│   │   ├── taskRegistry.js  # Манифест всех 34 линий
+│   │   └── eventBus.js      # Pub/Sub
+│   ├── engine/
+│   │   ├── taskRenderer.js  # Рендер виджета по типу задания
+│   │   ├── answerChecker.js # Проверка ответа
+│   │   ├── sessionEngine.js # Логика текущей сессии
+│   │   └── progressManager.js # Запись попыток, статистика
+│   ├── ui/
+│   │   ├── components/      # Переиспользуемые UI-компоненты
+│   │   └── views/           # Полные экраны приложения
+│   └── data/
+│       └── reactionLookup.js # Обёртка над reactions.json
+└── data/
+    ├── tasks.json           # Линия 31 (254 задания)
+    ├── tasks_line1.json     # … tasks_line34.json
+    └── reactions.json       # 332 эталонных реакции</code></pre>
+  </section>
+
+  <!-- 02 -->
+  <section class="section" id="s2">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <span class="section-title">Модули приложения</span>
+    </div>
+
+    <h3>Core — ядро</h3>
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-title">router.js</div>
+        <div class="card-desc">Парсит <code>location.hash</code>, сопоставляет с маршрутами, монтирует нужный View, размонтирует предыдущий.</div>
+        <div class="card-file">Маршруты: /, /train/:line, /result, /student, /teacher</div>
+      </div>
+      <div class="card">
+        <div class="card-title">store.js</div>
+        <div class="card-desc">Единственный источник состояния. Читает из localStorage при старте. Любое изменение сразу сохраняет в localStorage. Подписки через eventBus.</div>
+        <div class="card-file">Ключи: ege_chem::users, ::progress, ::sessions, ::teacher</div>
+      </div>
+      <div class="card">
+        <div class="card-title">taskLoader.js</div>
+        <div class="card-desc">Ленивый fetch JSON-файлов. Хранит кэш в Map. При повторном запросе возвращает из кэша без сети.</div>
+        <div class="card-file">taskLoader.get(lineNum) → Promise&lt;Task[]&gt;</div>
+      </div>
+      <div class="card">
+        <div class="card-title">taskRegistry.js</div>
+        <div class="card-desc">Статический манифест: файл, число заданий, раздел химии, типы взаимодействия для каждой из 34 линий. Не требует fetch.</div>
+        <div class="card-file">REGISTRY[lineNum] → {file, count, section, interactionType}</div>
+      </div>
+      <div class="card">
+        <div class="card-title">eventBus.js</div>
+        <div class="card-desc">Pub/Sub для слабосвязанного взаимодействия модулей. Каналы: task:answered, session:ended, progress:updated, user:switched.</div>
+      </div>
+    </div>
+
+    <h3>Engine — логика заданий</h3>
+    <div class="card-grid">
+      <div class="card teal">
+        <div class="card-title">taskRenderer.js</div>
+        <div class="card-desc">Определяет тип взаимодействия задания (из поля <code>taskType</code> + наличие полей). Создаёт нужный виджет и монтирует в DOM-контейнер.</div>
+        <div class="card-file">typeMap: {CHOICE, ORDER, MATCH, REACT, NUMBER, OPEN}</div>
+      </div>
+      <div class="card teal">
+        <div class="card-title">answerChecker.js</div>
+        <div class="card-desc">Проверяет ответ по типу задания. Возвращает <code>{correct, partialScore, explanation}</code>. Для NUMBER допускает погрешность ±0.5%.</div>
+      </div>
+      <div class="card teal">
+        <div class="card-title">sessionEngine.js</div>
+        <div class="card-desc">Управляет текущей сессией тренировки: список заданий, текущий индекс, очки, таймер, режим (тренировка / экзамен / слабые места).</div>
+        <div class="card-file">Session: {mode, tasks[], current, score, startTime, settings}</div>
+      </div>
+      <div class="card teal">
+        <div class="card-title">progressManager.js</div>
+        <div class="card-desc">Записывает результат попытки, обновляет статистику по линии и задаче. Вычисляет: успешность, серию, прогноз баллов ЕГЭ.</div>
+        <div class="card-file">recordAttempt(taskId, answer, correct, timeMs)</div>
+      </div>
+    </div>
+
+    <h3>UI — интерфейс</h3>
+    <div class="card-grid">
+      <div class="card amber">
+        <div class="card-title">ChoiceWidget</div>
+        <div class="card-desc">Для заданий с <code>answerChoices</code>. Поддерживает одиночный выбор (radio) и множественный (checkbox). Линии 1, 3, 4, 6, 9, 11, 13, 18.</div>
+      </div>
+      <div class="card amber">
+        <div class="card-title">OrderWidget</div>
+        <div class="card-desc">Клик-по-порядку: ученик кликает элементы один за другим, формируя последовательность. Линии 2, 21.</div>
+      </div>
+      <div class="card amber">
+        <div class="card-title">MatchWidget</div>
+        <div class="card-desc">Для <code>sourceSubstances ↔ matchingOptions</code>. Левая колонка — позиции, правая — варианты. Клик на пару выстраивает соответствие. Линии 7, 10, 14–17, 19–20, 22, 24–25.</div>
+      </div>
+      <div class="card amber">
+        <div class="card-title">ReactMatchWidget</div>
+        <div class="card-desc">Специализирован под Линию 8: <code>sourceSubstances ↔ reactionProducts</code> (до 6 вариантов справа). Дропдауны или клик-выбор.</div>
+      </div>
+      <div class="card amber">
+        <div class="card-title">NumberWidget</div>
+        <div class="card-desc">Текстовый ввод числа (или числа с запятой). Линии 23, 26, 27, 28. Автоматическая проверка с допуском ±0.5%.</div>
+      </div>
+      <div class="card amber">
+        <div class="card-title">OpenTextWidget</div>
+        <div class="card-desc">Текстовая область + кнопка «Показать ответ». Ученик сравнивает вручную и самостоятельно отмечает результат. Линии 29–34.</div>
+      </div>
+      <div class="card amber">
+        <div class="card-title">SolutionPanel</div>
+        <div class="card-desc">Показывается после ответа: <code>detailedSolution</code>, <code>typicalErrors</code>, ключевые концепции. Сворачиваемый блок.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section class="section" id="s3">
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <span class="section-title">Структура интерфейса</span>
+    </div>
+
+    <p>Семь экранов (View) монтируются в единый <code>#app-root</code> внутри <code>index.html</code>. Переходы — через hash-роутер, без перезагрузки страницы.</p>
+
+    <h3>Экраны и их маршруты</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Маршрут</th><th>Экран</th><th>Назначение</th><th>Доступ</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>#/</code></td><td>HomeView</td><td>Приветствие, выбор профиля или вход учителя</td><td>Все</td></tr>
+          <tr><td><code>#/select</code></td><td>ModeSelectView</td><td>Выбор режима тренировки и линий ЕГЭ</td><td>Ученик</td></tr>
+          <tr><td><code>#/train</code></td><td>TrainView</td><td>Активная сессия: задание + виджет ответа + прогресс</td><td>Ученик</td></tr>
+          <tr><td><code>#/result</code></td><td>ResultView</td><td>Итоги сессии: статистика, разбор ошибок</td><td>Ученик</td></tr>
+          <tr><td><code>#/student</code></td><td>StudentCabinet</td><td>Личный кабинет: прогресс, слабые места, достижения</td><td>Ученик</td></tr>
+          <tr><td><code>#/teacher</code></td><td>TeacherCabinet</td><td>Управление учениками, задания, аналитика</td><td>Учитель</td></tr>
+          <tr><td><code>#/settings</code></td><td>SettingsView</td><td>Смена имени, тема, экспорт данных</td><td>Все</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>TrainView — главный экран</h3>
+    <p>Три зоны: шапка с прогрессом сессии, основная область с заданием, нижняя панель с кнопками действий.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Зона</th><th>Содержимое</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Шапка</strong></td><td>Линия ЕГЭ, номер задания в сессии, прогресс-бар, таймер (опционально), кнопка «Выйти»</td></tr>
+          <tr><td><strong>Задание</strong></td><td>Текст вопроса, тема (topic), виджет ввода ответа, кнопка «Проверить»</td></tr>
+          <tr><td><strong>Разбор</strong></td><td>SolutionPanel (скрыт до ответа): правильный ответ, detailedSolution, typicalErrors, keyConcepts</td></tr>
+          <tr><td><strong>Навигация</strong></td><td>«Следующее задание» / «Завершить сессию»</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>ModeSelectView — выбор режима</h3>
+    <div class="card-grid">
+      <div class="card"><div class="card-title">По линиям</div><div class="card-desc">Выбрать одну или несколько линий (1–34). Практика конкретной темы.</div></div>
+      <div class="card teal"><div class="card-title">Полный вариант</div><div class="card-desc">Одно задание из каждой линии (1–34). Имитация реального ЕГЭ.</div></div>
+      <div class="card amber"><div class="card-title">Слабые места</div><div class="card-desc">Автоматически выбирает задания с успешностью &lt;60%.</div></div>
+      <div class="card red"><div class="card-title">Новые задания</div><div class="card-desc">Только те задания, которые ученик ещё не видел.</div></div>
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section class="section" id="s4">
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <span class="section-title">Взаимодействие компонентов</span>
+    </div>
+
+    <h3>Поток данных при тренировке</h3>
+    <div class="flow" style="flex-direction:column; align-items:flex-start; gap:8px">
+      <div style="display:flex;align-items:center;gap:0">
+        <div class="flow-box accent">Ученик выбирает режим</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box">sessionEngine.start(config)</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box teal">taskLoader.get(lineNums)</div>
+      </div>
+      <div style="padding-left:16px;color:var(--text-3);font-size:12px">fetch + cache → Task[]</div>
+      <div style="display:flex;align-items:center;gap:0">
+        <div class="flow-box teal">Task[] получены</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box">sessionEngine.next()</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box accent">taskRenderer.render(task)</div>
+      </div>
+      <div style="padding-left:16px;color:var(--text-3);font-size:12px">определяет тип → монтирует виджет</div>
+      <div style="display:flex;align-items:center;gap:0">
+        <div class="flow-box">Ученик отвечает</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box">answerChecker.check(task, answer)</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box amber">{correct, score}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:0">
+        <div class="flow-box amber">{correct, score}</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box">progressManager.record()</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box">store.save()</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box teal">localStorage</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:0">
+        <div class="flow-box teal">localStorage</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box">SolutionPanel показан</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box accent">Следующее задание</div>
+      </div>
+    </div>
+
+    <h3>Типы взаимодействия виджетов с answerChecker</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Тип</th><th>Линии</th><th>Поля в JSON</th><th>Проверка</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>CHOICE</code></td>
+            <td>1, 3, 4, 6, 9, 11, 13, 16</td>
+            <td><code>answerChoices</code></td>
+            <td>Совпадение набора цифр (порядок не важен)</td>
+          </tr>
+          <tr>
+            <td><code>ORDER</code></td>
+            <td>2, 21</td>
+            <td><code>answerChoices</code></td>
+            <td>Точное совпадение последовательности цифр</td>
+          </tr>
+          <tr>
+            <td><code>MATCH</code></td>
+            <td>7, 10, 14–15, 17, 19–20, 22, 24–25</td>
+            <td><code>sourceSubstances</code> + <code>matchingOptions</code></td>
+            <td>Позиционное совпадение: ответ[i] === correctAnswer[i]</td>
+          </tr>
+          <tr>
+            <td><code>REACT</code></td>
+            <td>8 (66 заданий)</td>
+            <td><code>sourceSubstances</code> + <code>reactionProducts</code></td>
+            <td>То же, что MATCH, но 6 вариантов продуктов</td>
+          </tr>
+          <tr>
+            <td><code>NUMBER</code></td>
+            <td>23, 26, 27, 28</td>
+            <td>—</td>
+            <td>parseFloat(answer) ≈ parseFloat(correct) ± 0.5%</td>
+          </tr>
+          <tr>
+            <td><code>OPEN</code></td>
+            <td>29–34</td>
+            <td><code>reagentsList</code> (для 29–30)</td>
+            <td>Показ эталонного ответа, самооценка (кнопки Верно / Неверно)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <div class="callout-icon">💡</div>
+      <div class="callout-body"><strong>Частичный балл для MATCH/REACT.</strong> answerChecker возвращает <code>partialScore = correctCount / totalCount</code>. Это позволяет точно отражать прогресс (например, 3 из 4 пар угаданы верно) и приближает оценку к реальному ЕГЭ.</div>
+    </div>
+  </section>
+
+  <!-- 05 -->
+  <section class="section" id="s5">
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <span class="section-title">JSON — источники данных</span>
+    </div>
+
+    <h3>Файлы заданий</h3>
+    <p>34 файла для 34 линий ЕГЭ. Каждый файл — независимый набор заданий одного типа.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Файл</th><th>Линия</th><th>Заданий</th><th>Раздел химии</th><th>Тип взаимодействия</th></tr></thead>
+        <tbody>
+          <tr><td><code>tasks_line1.json</code></td><td>1</td><td>3</td><td>Общая</td><td>CHOICE</td></tr>
+          <tr><td><code>tasks_line2.json</code></td><td>2</td><td>3</td><td>Общая</td><td>ORDER</td></tr>
+          <tr><td><code>tasks_line3–4.json</code></td><td>3–4</td><td>3 каждый</td><td>Общая</td><td>CHOICE</td></tr>
+          <tr><td><code>tasks_line5.json</code></td><td>5</td><td>3</td><td>Неорганика</td><td>MATCH (таблица)</td></tr>
+          <tr><td><code>tasks_line6–9.json</code></td><td>6–9</td><td>3 каждый</td><td>Неорганика</td><td>CHOICE</td></tr>
+          <tr><td><code>tasks_line8.json</code></td><td>8</td><td><strong>66</strong></td><td>Неорганика</td><td>REACT (4→6)</td></tr>
+          <tr><td><code>tasks_line10–28.json</code></td><td>10–28</td><td>2 каждый</td><td>Орган./Физхим.</td><td>MATCH / CHOICE / NUMBER</td></tr>
+          <tr><td><code>tasks.json</code></td><td>31</td><td><strong>254</strong></td><td>Неорганика</td><td>OPEN (цепочки реакций)</td></tr>
+          <tr><td><code>tasks_line29–30.json</code></td><td>29–30</td><td>2 каждый</td><td>Неорганика</td><td>OPEN (ОВР / ионные)</td></tr>
+          <tr><td><code>tasks_line32–34.json</code></td><td>32–34</td><td>2 каждый</td><td>Органика/Расчёты</td><td>OPEN</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Схема одного задания</h3>
+    <pre><code>{
+  "id": "t8_001",               // уникальный ID внутри проекта
+  "sourceId": "19092",          // ID в источнике (ФИПИ / NeoFamily)
+  "egeTaskNumber": 8,           // номер линии ЕГЭ
+  "topic": "...",               // тема задания (для фильтрации)
+  "chemistrySection": "Неорганическая химия",
+  "taskType": "Соответствие реагентов и продуктов",
+  "difficulty": "средний",      // лёгкий / средний / сложный / высокий
+
+  // Поля взаимодействия (один или несколько заполнены):
+  "sourceSubstances": [...],    // левая колонка соответствия
+  "reactionProducts": [...],    // варианты продуктов (Line 8)
+  "matchingOptions": [...],     // варианты соответствия (Line 10–28)
+  "answerChoices": [...],       // варианты выбора (Line 1–9)
+  "reagentsList": [...],        // перечень реагентов (Line 29–30)
+
+  "correctAnswer": "6512",      // эталонный ответ
+
+  // Обучающие поля:
+  "detailedSolution": "...",    // подробное решение
+  "typicalErrors": "...",       // типичные ошибки ЕГЭ
+  "keyConcepts": [...]          // ключевые понятия
+}</code></pre>
+
+    <h3>reactions.json — база реакций</h3>
+    <p>332 эталонных реакции с метаданными ОВР, ионными уравнениями и тегами. Используется для контекстных подсказок в OpenTextWidget и будущего модуля «Справочник».</p>
+    <pre><code>{
+  "meta": { "count": 332, "schemaVersion": "1.0" },
+  "reactions": [
+    {
+      "id": "rxn_0001",
+      "equation": "4Li + O₂ → 2Li₂O",
+      "type": "OVR",
+      "subtype": "combination",
+      "conditions": "н.у.",
+      "reagents": ["Li", "O₂"],
+      "products": ["Li₂O"],
+      "ovr": { "oxidizer": "O₂", "reducer": "Li", ... },
+      "ionic": { "full": "—", "net": "—" },
+      "topic": "PROPS_INORG",
+      "egeTasks": [5, 10],      // к каким линиям ЕГЭ относится
+      "difficulty": 2,
+      "explanation": "Литий при горении даёт Li₂O — ловушка ЕГЭ.",
+      "tags": ["Li", "щелочные_металлы", "оксид"]
+    }
+  ]
+}</code></pre>
+  </section>
+
+  <!-- 06 -->
+  <section class="section" id="s6">
+    <div class="section-header">
+      <span class="section-num">06</span>
+      <span class="section-title">Загрузка заданий</span>
+    </div>
+
+    <div class="callout teal">
+      <div class="callout-icon">⚡</div>
+      <div class="callout-body"><strong>Принцип: загружать только то, что нужно прямо сейчас.</strong> Файлы линий не грузятся при старте приложения — только по запросу. tasks.json (линия 31, 254 задания, ~150 KB) — самый большой файл, он грузится только когда ученик выбирает линию 31.</div>
+    </div>
+
+    <h3>taskRegistry.js — манифест без fetch</h3>
+    <p>Статический JS-объект, встроенный в код. Не требует сетевого запроса. Содержит мета-информацию о каждой линии.</p>
+    <pre><code>const REGISTRY = {
+  1:  { file: 'data/tasks_line1.json',  count: 3,   section: 'Общая',    interactionType: 'CHOICE' },
+  8:  { file: 'data/tasks_line8.json',  count: 66,  section: 'Неорг.',   interactionType: 'REACT'  },
+  31: { file: 'data/tasks.json',        count: 254, section: 'Неорг.',   interactionType: 'OPEN'   },
+  // ... все 34 линии
+};</code></pre>
+
+    <h3>Алгоритм taskLoader</h3>
+    <div class="flow" style="flex-direction:column;align-items:flex-start;gap:8px">
+      <div style="display:flex;align-items:center;gap:0">
+        <div class="flow-box">taskLoader.get(line)</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box">cache.has(line)?</div>
+      </div>
+      <div style="display:flex;gap:32px;padding-left:20px">
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px">
+          <div style="font-size:11px;color:var(--accent-teal);font-weight:700">Да</div>
+          <div class="flow-box teal">return cache.get(line)</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px">
+          <div style="font-size:11px;color:var(--accent-amber);font-weight:700">Нет</div>
+          <div style="display:flex;align-items:center;gap:0">
+            <div class="flow-box amber">fetch(REGISTRY[line].file)</div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-box">cache.set(line, data)</div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-box teal">return data</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Стратегия выбора заданий в сессии</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Режим</th><th>Алгоритм выбора</th></tr></thead>
+        <tbody>
+          <tr><td><strong>По линиям</strong></td><td>Случайная перестановка заданий выбранных линий</td></tr>
+          <tr><td><strong>Полный вариант</strong></td><td>По одному заданию из каждой линии (случайное из набора)</td></tr>
+          <tr><td><strong>Слабые места</strong></td><td>Задания, где successRate &lt; 0.6, отсортированные по возрастанию successRate</td></tr>
+          <tr><td><strong>Новые задания</strong></td><td>Задания, которых нет в <code>progress[userId].tasks</code></td></tr>
+          <tr><td><strong>По теме</strong></td><td>Фильтрация по <code>chemistrySection</code>: Неорганика, Органика, Физхимия, Расчёты</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 07 -->
+  <section class="section" id="s7">
+    <div class="section-header">
+      <span class="section-num">07</span>
+      <span class="section-title">Хранение прогресса ученика</span>
+    </div>
+
+    <p>Весь прогресс хранится в <code>localStorage</code> под пространством имён <code>ege_chem::</code>. Данные разделены по ключам для производительности (не читается весь объект целиком при каждой операции).</p>
+
+    <h3>Ключи localStorage</h3>
+    <div class="storage-key">
+      <div class="sk-key">ege_chem::meta</div>
+      <div class="sk-desc">Версия схемы данных, дата последнего входа, текущий пользователь</div>
+      <div class="sk-size">~0.2 KB</div>
+    </div>
+    <div class="storage-key">
+      <div class="sk-key">ege_chem::users</div>
+      <div class="sk-desc">Профили пользователей: id, имя, роль (student/teacher), код преподавателя</div>
+      <div class="sk-size">~1 KB</div>
+    </div>
+    <div class="storage-key">
+      <div class="sk-key">ege_chem::progress::{userId}</div>
+      <div class="sk-desc">Основной прогресс: попытки по каждому заданию + статистика по линиям</div>
+      <div class="sk-size">~50–200 KB</div>
+    </div>
+    <div class="storage-key">
+      <div class="sk-key">ege_chem::sessions::{userId}</div>
+      <div class="sk-desc">История сессий тренировок (последние 100). Режим, линии, счёт, дата</div>
+      <div class="sk-size">~30 KB</div>
+    </div>
+    <div class="storage-key">
+      <div class="sk-key">ege_chem::teacher::{code}</div>
+      <div class="sk-desc">Профиль преподавателя: список учеников, задания, экспорты</div>
+      <div class="sk-size">~5 KB</div>
+    </div>
+
+    <h3>Схема прогресса по заданию</h3>
+    <pre><code>// ege_chem::progress::student_001
+{
+  "tasks": {
+    "t8_001": {
+      "attempts": 3,
+      "correct": 2,
+      "lastAnswer": "6512",
+      "lastCorrect": true,
+      "totalTimeMs": 85000,
+      "avgTimeMs": 28333,
+      "history": [
+        { "answer": "6151", "correct": false, "timeMs": 42000, "date": "2026-07-10T09:15:00Z" },
+        { "answer": "6512", "correct": true,  "timeMs": 22000, "date": "2026-07-12T11:30:00Z" },
+        { "answer": "6512", "correct": true,  "timeMs": 21000, "date": "2026-07-15T14:20:00Z" }
+      ]
+    }
+  },
+  "lines": {
+    "8": {
+      "seen": 15,         // уникальных заданий просмотрено
+      "correct": 11,      // правильных с первой попытки
+      "attempts": 20,     // всего попыток
+      "successRate": 0.73 // correct / seen
+    }
+  }
+}</code></pre>
+
+    <h3>Вычисляемые показатели (progressManager)</h3>
+    <div class="card-grid">
+      <div class="card"><div class="card-title">successRate</div><div class="card-desc"><code>correct / seen</code> — доля правильных ответов по задаче или линии.</div></div>
+      <div class="card"><div class="card-title">streak</div><div class="card-desc">Текущая серия дней с тренировкой. Вычисляется по датам в sessions.</div></div>
+      <div class="card teal"><div class="card-title">egeScore (прогноз)</div><div class="card-desc">Каждая линия 1–28 → 1 первичный балл. Линии 29–34 → 2–3 балла. Прогноз = сумма successRate × вес линии.</div></div>
+      <div class="card amber"><div class="card-title">weakLines</div><div class="card-desc">Линии с successRate &lt; 0.6. Используются для режима «Слабые места» и рекомендаций.</div></div>
+    </div>
+  </section>
+
+  <!-- 08 -->
+  <section class="section" id="s8">
+    <div class="section-header">
+      <span class="section-num">08</span>
+      <span class="section-title">Кабинет преподавателя</span>
+    </div>
+
+    <div class="callout amber">
+      <div class="callout-icon">📌</div>
+      <div class="callout-body"><strong>Без сервера — данные передаются через файлы.</strong> Ученики экспортируют прогресс в JSON, преподаватель импортирует файлы в свой браузер. Устройства синхронизируются вручную. Подходит для репетитора, работающего с 5–30 учениками.</div>
+    </div>
+
+    <h3>Вход в кабинет преподавателя</h3>
+    <p>Преподаватель создаёт профиль и получает уникальный 6-символьный <strong>код приглашения</strong> (например, <code>HIM-42X</code>). Ученики вводят этот код при создании профиля, и автоматически привязываются к преподавателю. Код хранится в <code>ege_chem::teacher::{code}</code>.</p>
+
+    <h3>Функции кабинета</h3>
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-title">Список учеников</div>
+        <div class="card-desc">Имя, дата последнего входа, число решённых заданий, прогнозный балл ЕГЭ.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Детальная статистика</div>
+        <div class="card-desc">По клику на ученика — таблица successRate по каждой линии (1–34). Красное/жёлтое/зелёное кодирование.</div>
+      </div>
+      <div class="card teal">
+        <div class="card-title">Задания (Assignments)</div>
+        <div class="card-desc">Преподаватель создаёт задание: набор линий + дедлайн. Ученики видят его в своём кабинете. Хранится в localStorage.</div>
+      </div>
+      <div class="card teal">
+        <div class="card-title">Слабые места класса</td>
+        <div class="card-desc">Агрегированный successRate по каждой линии по всем ученикам. Показывает, какие темы требуют проработки.</div>
+      </div>
+      <div class="card amber">
+        <div class="card-title">Импорт прогресса</div>
+        <div class="card-desc">Drag-and-drop JSON-файла от ученика. Данные мержатся в общую статистику без перезаписи.</div>
+      </div>
+      <div class="card amber">
+        <div class="card-title">Экспорт отчёта</div>
+        <div class="card-desc">Сводная таблица CSV: ученик × линия → successRate. Подходит для распечатки или Google Sheets.</div>
+      </div>
+    </div>
+
+    <h3>Схема данных преподавателя</h3>
+    <pre><code>// ege_chem::teacher::HIM-42X
+{
+  "code": "HIM-42X",
+  "name": "Иванова А.С.",
+  "createdAt": "2026-09-01",
+  "students": ["student_001", "student_002"],
+  "assignments": [
+    {
+      "id": "a_001",
+      "title": "Неорганика: линии 6–9",
+      "lines": [6, 7, 8, 9],
+      "deadline": "2026-09-15",
+      "minTasksPerLine": 10
+    }
+  ]
+}</code></pre>
+  </section>
+
+  <!-- 09 -->
+  <section class="section" id="s9">
+    <div class="section-header">
+      <span class="section-num">09</span>
+      <span class="section-title">Кабинет ученика</span>
+    </div>
+
+    <p>Персональная страница с полным обзором прогресса. Обновляется в реальном времени при каждом изменении store.</p>
+
+    <h3>Блоки кабинета</h3>
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-title">Колесо прогресса (EGE Wheel)</div>
+        <div class="card-desc">Круговая диаграмма из 34 секторов — по одному на каждую линию. Цвет сектора: красный (&lt;40%), жёлтый (40–75%), зелёный (&gt;75%).</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Карточки линий</div>
+        <div class="card-desc">Таблица 34 строк: линия, тема, просмотрено заданий, successRate, прогресс-бар. Клик → переход в тренировку по этой линии.</div>
+      </div>
+      <div class="card teal">
+        <div class="card-title">Слабые места</div>
+        <div class="card-desc">Топ-5 линий с наименьшим successRate. Кнопка «Тренировать сейчас» запускает сессию по этим линиям.</div>
+      </div>
+      <div class="card teal">
+        <div class="card-title">Прогноз баллов</div>
+        <div class="card-desc">Оценочный первичный и тестовый балл ЕГЭ на основе текущего successRate. Обновляется динамически.</div>
+      </div>
+      <div class="card amber">
+        <div class="card-title">Серия и активность</div>
+        <div class="card-desc">Streak (дней подряд), тепловая карта активности (GitHub-стиль), общее число решённых заданий.</div>
+      </div>
+      <div class="card amber">
+        <div class="card-title">Задания преподавателя</div>
+        <div class="card-desc">Список активных заданий с дедлайнами. Прогресс выполнения. Если ученик привязан к преподавателю.</div>
+      </div>
+    </div>
+
+    <h3>Экспорт данных</h3>
+    <p>В разделе «Настройки» ученик может скачать свой прогресс как <code>ege_progress_{name}_{date}.json</code> — для передачи преподавателю или резервной копии при смене устройства.</p>
+  </section>
+
+  <!-- 10 -->
+  <section class="section" id="s10">
+    <div class="section-header">
+      <span class="section-num">10</span>
+      <span class="section-title">Масштабируемость</span>
+    </div>
+
+    <h3>Добавление новых заданий</h3>
+    <div class="callout teal">
+      <div class="callout-icon">➕</div>
+      <div class="callout-body"><strong>Нулевые изменения кода.</strong> Достаточно добавить объект задания в соответствующий <code>tasks_lineN.json</code> и увеличить <code>count</code> в заголовке файла. При следующей загрузке страницы задание автоматически появится в тренировке. В <code>taskRegistry.js</code> обновить <code>count</code> — одна строка.</div>
+    </div>
+
+    <h3>Добавление новой линии ЕГЭ</h3>
+    <ol>
+      <li>Создать файл <code>data/tasks_line35.json</code> в установленном формате.</li>
+      <li>Добавить строку в <code>taskRegistry.js</code>: <code>35: {file: '...', count: N, interactionType: '...'}</code>.</li>
+      <li>Если тип взаимодействия новый — добавить виджет в <code>taskRenderer.js</code>. Если уже существующий — ничего больше не нужно.</li>
+    </ol>
+
+    <h3>Добавление нового типа взаимодействия</h3>
+    <ol>
+      <li>Создать файл компонента <code>js/ui/components/NewWidget.js</code>.</li>
+      <li>Добавить запись в <code>typeMap</code> внутри <code>taskRenderer.js</code>: <code>'НОВЫЙ_ТИП': NewWidget</code>.</li>
+      <li>Добавить логику проверки в <code>answerChecker.js</code>.</li>
+      <li>Все остальные модули (progressManager, sessionEngine, store) — не меняются.</li>
+    </ol>
+
+    <h3>Добавление нового пользователя</h3>
+    <p>Пользователи создаются прямо в браузере при первом запуске. Профиль хранится в <code>ege_chem::users</code>. Переключение профилей — через кнопку на главной. Каждый профиль полностью изолирован в своём ключе <code>ege_chem::progress::{userId}</code>.</p>
+
+    <h3>Миграция данных при обновлении схемы</h3>
+    <p>Поле <code>ege_chem::meta.schemaVersion</code> проверяется при каждом старте. Если версия отличается — запускается функция-мигратор, которая преобразует старые данные в новую схему без потери прогресса.</p>
+
+    <h3>Переход на сервер в будущем</h3>
+    <p>Архитектура спроектирована с единственным источником состояния (<code>store.js</code>). При необходимости хранилище заменяется на API-вызовы: <code>store.save()</code> → <code>fetch('/api/progress', ...)</code>. Компоненты UI и вся логика заданий при этом не меняются.</p>
+
+    <div class="table-wrap" style="margin-top:24px">
+      <table>
+        <thead><tr><th>Операция масштабирования</th><th>Изменяемые файлы</th><th>Затраты</th></tr></thead>
+        <tbody>
+          <tr><td>Новое задание в существующей линии</td><td><code>tasks_lineN.json</code>, <code>taskRegistry.js</code></td><td>~2 мин</td></tr>
+          <tr><td>Новая линия с существующим типом</td><td>новый JSON + 1 строка в registry</td><td>~5 мин</td></tr>
+          <tr><td>Новый тип взаимодействия</td><td>1 виджет + 1 запись в renderer + 1 в checker</td><td>~2 часа</td></tr>
+          <tr><td>Новый пользователь</td><td>Нет кода — через UI</td><td>30 сек</td></tr>
+          <tr><td>Замена localStorage на сервер</td><td><code>store.js</code> (один файл)</td><td>~1 день</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+</main>
+
+<script>
+// Active sidebar highlight on scroll
+const sections = document.querySelectorAll('.section');
+const links = document.querySelectorAll('.sidebar a');
+
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      links.forEach(l => l.classList.remove('active'));
+      const match = document.querySelector(`.sidebar a[href="#${e.target.id}"]`);
+      if (match) match.classList.add('active');
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px', threshold: 0 });
+
+sections.forEach(s => obs.observe(s));
+</script>
